@@ -21,19 +21,8 @@ Windowsは動作確認済み。**Macは未テストのアルファ版**です。
 
 **[Release・3ユニットをダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.0-preview.1)** · **[現行版の使い方・全パラメーター](DRUMLOGUE.md)**
 
-MASTERはローファイ・ピッチ・TAPE・VINYL・RINGなどの質感処理へ集中し、Wide Spaceは別のREVERBユニット「Cream Space」に保存しました。VINYLは本体BPMに追従して1小節あたり最大2回。RINGは15%・2 Hzへ変更し、カセット風ワウ＆フラッターのTAPEも追加。NEONによる4レーン処理を使用しています。**実機動作・負荷は未確認。MASTERの旧FX設定はプリセットを読み直して再設定してください。**
+MASTERはローファイ・ピッチ・TAPE・VINYL・RINGなどの質感処理へ集中し、Wide Spaceは別のREVERBユニット「Cream Space」に保存しました。VINYLは本体BPMに追従して1小節あたり最大2回。RINGは15%・2 Hzへ変更し、カセット風ワウ＆フラッターのTAPEも追加。NEONによる4レーン処理を使用しています。**実機負荷は未確認。MASTERの旧FX設定はプリセットを読み直して再設定してください。**
 
-### 過去のVINYL試作版 — v0.8.0-preview.1
-
-**[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.0-preview.1)** · **[VINYLの使い方・検証結果](VINYL.md)**
-
-レコードのサーフェスノイズと小さなチリチリ音を加えるVINYL（0〜100%、初期値OFF）を追加しました。MASTER・DELAY両版に対応。入力が無音でも鳴り、LEVELで音声と一緒に調整できます。既存パラメーターの位置はv0.7から変更していません。**実機動作・負荷・聴感は未確認です。**
-
-### drumlogue逆移植試作版 — v0.7.0-preview.1
-
-**[試作版Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.7.0-preview.1)** · **[導入・仕様・検証結果](BACKPORT.md)**
-
-VST版のSAMPLE・COMP・RINGを逆移植しました。P-MODEはDRUM / SAMPLE、P-SCOPEはHIGH固定。RINGとMASTERのCHORUSはON/OFF、REVERBの量と減衰時間は調整可能です。**実機での動作・CPU負荷は未確認です。旧プログラムのFX設定値と互換性がないため、導入後はFXプリセットを読み直してください。** 以下のdrumlogue説明は従来版（v0.6以前）です。試作版は専用ガイドをご覧ください。
 
 ## 日本語
 
