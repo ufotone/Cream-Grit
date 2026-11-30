@@ -71,3 +71,48 @@ vinyl_master.exe vinyl-noise-preview.wav
 The optional WAV is isolated noise at VINYL 25 / 50 / 100, four seconds each with
 half-second gaps, at actual output level (not normalized). VINYL is independent
 of the VST build; see `VINYL.md` for the bilingual hardware guide.
+
+
+Slow RING validation (both builds can be tested by adding/removing `CREAM_GRIT_MASTER`):
+
+```bat
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict /DCREAM_GRIT_MASTER=1 /I SDK_COMMON tests\slow_ring_test.cpp /Fe:slow_ring_test.exe
+slow_ring_test.exe
+```
+
+The VINYL suite also checks sparse-event counts, tempo scaling, fractional BPM,
+continuous phase across live tempo changes and Q16.16 host-tempo forwarding.
+
+
+## v0.9: three hardware units and NEON
+
+Copy all three directories (`src/cream-grit`, `src/cream-grit-master`,
+`src/cream-space`) into `platform/drumlogue/`. Shared headers are required even
+when building only Cream Space.
+
+```powershell
+docker run --rm --user 0 --entrypoint /bin/bash -v 'C:/path/to/logue-sdk/platform:/workspace' xiashj/logue-sdk:latest /workspace/drumlogue/cream-space/build-sdk.sh
+```
+
+This produces `cream_space.drmlgunit` for `Units/ReverbFXs/`. MASTER and DELAY
+retain their existing build scripts. See `DRUMLOGUE.md` for current routing and
+parameter changes; the v0.7 guide describes the older integrated architecture.
+
+The SDK's Cortex-A7 / NEON-VFPv4 flags select the `cream_simd.h` NEON path.
+Desktop compilers use a scalar fallback. Define `CREAM_FORCE_SCALAR` for a
+comparison build. SIMD arithmetic, separate-space DSP, tape transport and the
+new REVERB ABI have dedicated checks:
+
+```bat
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict tests\simd_test.cpp /Fe:simd_test.exe
+simd_test.exe
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict /DCREAM_GRIT_MASTER=1 /I SDK_COMMON tests\cream_space_test.cpp /Fe:cream_space_test.exe
+cream_space_test.exe
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict /DCREAM_GRIT_MASTER=1 /I SDK_COMMON tests\tape_test.cpp /Fe:tape_test.exe
+tape_test.exe
+```
+
+ARM checks were run with `-march=armv7-a -mfloat-abi=hard -mfpu=neon-vfpv4
+-O2 -static -ffp-contract=off` under QEMU's Cortex-A7 emulation. This verifies
+instruction execution and numeric behavior; it does not measure real hardware
+speed or guarantee combined-unit headroom.

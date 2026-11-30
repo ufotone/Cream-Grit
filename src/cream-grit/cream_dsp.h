@@ -7,6 +7,8 @@
 #include "sync_echo.h"
 #include "pitch_shift.h"
 #include "vinyl_noise.h"
+#include "tape_wow.h"
+#include "cream_simd.h"
 #ifdef CREAM_GRIT_MASTER
 #include "../cream-grit-master/master_space.h"
 #include "../cream-grit-master/random_pan.h"
@@ -19,36 +21,37 @@ constexpr int kOrigCount = 24;
 constexpr int kOrigCount = 15;
 #endif
 
-constexpr int kCount=kOrigCount+5;
-constexpr int kComp=kOrigCount, kPMode=kOrigCount+1, kRing=kOrigCount+2, kRingHz=kOrigCount+3, kVinyl=kOrigCount+4;
+constexpr int kCount=kOrigCount+6;
+constexpr int kComp=kOrigCount, kPMode=kOrigCount+1, kRing=kOrigCount+2, kRingHz=kOrigCount+3, kVinyl=kOrigCount+4, kTape=kOrigCount+5;
 
 static const int kMin[kCount] = {0,-24,0,0,150,6,0,-24,0,0,0,0,-36,0,0
 #ifdef CREAM_GRIT_MASTER
 ,0,0,1,0,0,3,0,1,0
 #endif
-,0,0,0,0,0
+,0,0,0,0,0,0
 };
 static const int kMax[kCount] = {100,0,100,100,1200,16,100,6,100,100,8,85,24,100,1
 #ifdef CREAM_GRIT_MASTER
 ,100,100,30,100,100,80,100,80,1
 #endif
-,100,1,50,230,100
+,100,1,50,230,100,100
 };
 static const int kDefault[kCount] = {65,0,40,55,350,12,30,0,10,0,5,25,0,100,1
 #ifdef CREAM_GRIT_MASTER
 ,0,0,8,40,0,18,60,10,0
 #endif
-,0,0,0,0,0
+,0,0,0,0,0,0
 };
 static const int kDown[kCount] = {80,-13,40,50,350,12,35,0,10,0,5,25,0,100,1
 #ifdef CREAM_GRIT_MASTER
 ,0,0,8,40,0,18,60,10,0
 #endif
-,0,0,0,0,0
+,0,0,0,0,0,0
 };
 #ifdef CREAM_GRIT_MASTER
-static const int kWide[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,0,20,8,35,18,18,60,10,0,0,0,0,0,0};
-static const int kDrift[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,60,20,8,35,18,18,60,10,0,0,0,0,0,0};
+static const int kWide[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,0,20,8,35,18,18,60,10,0,0,0,0,0,0,0};
+static const int kWornTape[kCount]={45,-7,30,65,350,12,30,0,10,0,5,25,0,100,0,0,0,8,50,0,18,60,10,0,0,0,0,0,0,55};
+static const int kDrift[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,60,20,8,35,18,18,60,10,0,0,0,0,0,0,0};
 #endif
 inline float pole(float hz) { return 1.f - std::exp(-6.28318530718f * hz / kFs); }
 inline float saturate(float x) {
@@ -72,6 +75,12 @@ struct Channel {
 };
 class DSP {
  public:
+  static constexpr uint32_t kAudioBytes=PitchShift::kBytes+TapeWow::kBytes
+#ifdef CREAM_GRIT_MASTER
+    +SimpleChorus::kBytes;
+#else
+    +SyncEcho::kBytes;
+#endif
   DSP() { set(kDefault); reset(); }
   void set(const int* p) {
     int v[kCount];
@@ -97,16 +106,19 @@ class DSP {
     target_[kRing]=v[kRingHz]>0?v[kRing]*.01f:0.f;  // RM-FREQ 0 = off
     target_[kRingHz]=static_cast<float>(v[kRingHz]);
     target_[kVinyl]=v[kVinyl]*.01f;
+    target_[kTape]=v[kTape]*.01f;
 
 #ifdef CREAM_GRIT_MASTER
     target_[15]=v[15]*.01f;
     target_[16]=v[16]*.01f;target_[17]=v[17]*.1f;target_[18]=v[18]*.01f;
     target_[19]=v[19]*.01f;target_[20]=v[20]*.1f;target_[21]=v[21]*.01f;
-    reverb_.configure(target_[20],target_[21]);
+    // MASTER spatial returns live in the separate Cream Space unit.
     target_[22]=v[22]*.1f;target_[23]=static_cast<float>(v[23]);
 #endif
   }
-  void setTempo(float bpm) {if(bpm>0.f)bpm_=std::max(30.f,std::min(300.f,bpm));}
+  void setTempo(float bpm) {
+    if(bpm>0.f){bpm_=std::max(30.f,std::min(300.f,bpm));vinyl_.setTempo(bpm_);}
+  }
   void reset() {
     for (auto &c: ch_) c=Channel{};
     phase_=0.f; envelope_=0.f;
@@ -114,11 +126,13 @@ class DSP {
     for(float &v:noiseFilter_) v=0.f;
     compEnv_=0.f;compGain_=1.f;compCounter_=0;ringPhase_=0.f;ringPowIn_=ringPowOut_=0.f;ringGain_=1.f;
     for(int i=0;i<kCount;++i) smooth_[i]=target_[i];
+#ifndef CREAM_GRIT_MASTER
     echo_.setTiming(bpm_,target_[10]);echo_.reset();
-    vinyl_.reset();
+#endif
+    vinyl_.reset();tape_.reset();
     pitch_.reset();pitchActive_=target_[12]!=1.f&&target_[13]>0.f?1.f:0.f;
 #ifdef CREAM_GRIT_MASTER
-    chorus_.reset();reverb_.reset();pan_.reset();
+    chorus_.reset();pan_.reset();
 #endif
   }
   void process(const float* in, float* out, std::size_t frames, std::size_t inputStride=2) {
@@ -130,11 +144,16 @@ class DSP {
     const float noiseRelease=pole(1.f/(6.28318530718f*.080f));
     const float compAttack=pole(1.f/(6.28318530718f*.002f));
     const float compRelease=pole(1.f/(6.28318530718f*.090f));
-    const float ringPow=pole(1.f/(6.28318530718f*.008f));
+    // Slow carriers need slow loudness tracking: an 8 ms tracker would cancel
+    // the intended gentle tremolo at 2 Hz. Keep the VST/original fast path.
+    const float ringSeconds=target_[kRingHz]<=10.f?.5f:.008f;
+    const float ringPow=pole(1.f/(6.28318530718f*ringSeconds));
     const float ringGlide=pole(1.f/(6.28318530718f*.002f));
+#ifndef CREAM_GRIT_MASTER
     echo_.setTiming(bpm_,target_[10]);
+#endif
     for(std::size_t n=0;n<frames;++n) {
-      for(int i=0;i<kCount;++i) smooth_[i]+=slew*(target_[i]-smooth_[i]);
+      smoothParameters(smooth_,target_,kCount,slew);
       const float grit=smooth_[0], inc=smooth_[1], body=smooth_[2];
       const float tone=smooth_[3], cross=smooth_[4], q=smooth_[5];
       const float drive=smooth_[6], gain=smooth_[7];
@@ -203,8 +222,8 @@ class DSP {
         float dry2=0.f,out2=0.f;
         for(int c=0;c<2;++c){dry2+=wet[c]*wet[c];wet[c]+=m*wet[c]*carrier;out2+=wet[c]*wet[c];}
         // Loudness compensation: the carrier makes the level pump at RM-FREQ (a tremolo).
-        // Track input and output power (~8 ms) and restore the input level, so the ring
-        // colour stays but the overall volume stays where the master level puts it.
+        // Track average input/output power (500 ms for slow carriers, 8 ms
+        // otherwise), preserving the slow movement while controlling mean level.
         ringPowIn_+=ringPow*(dry2-ringPowIn_);
         ringPowOut_+=ringPow*(out2-ringPowOut_);
         const float want=std::sqrt((ringPowIn_+1.e-9f)/(ringPowOut_+1.e-9f));
@@ -214,20 +233,25 @@ class DSP {
       if(target_[kVinyl]==0.f&&smooth_[kVinyl]<1.e-6f)smooth_[kVinyl]=0.f;
       float record[2];
       vinyl_.tick(record,smooth_[kVinyl],target_[kVinyl]>0.f||smooth_[kVinyl]>0.f);
+#ifndef CREAM_GRIT_MASTER
       const bool enabled=target_[9]>0.f || smooth_[9]>1.e-6f;
+#endif
 #ifdef CREAM_GRIT_MASTER
-      float mod[2],space[2],panned[2];
+      float mod[2],panned[2];
       const bool chorusOn=target_[16]>0.f||smooth_[16]>1.e-6f;
       chorus_.tick(wet,mod,smooth_[17],smooth_[18],chorusOn);
       for(int c=0;c<2;++c)wet[c]+=.35f*smooth_[16]*chorus_.readiness()*mod[c];
-      const float repeats=echo_.tick((wet[0]+wet[1])*.5f,smooth_[11],enabled);
-      reverb_.tick(wet,space,target_[19]>0.f||smooth_[19]>1.e-6f);
+
       pan_.tick(wet,panned,smooth_[15],smooth_[22],target_[23]>.5f,target_[15]>0.f||smooth_[15]>1.e-6f);
-      for(int c=0;c<2;++c)out[2*n+c]=ceiling(gain*(panned[c]+smooth_[9]*repeats+smooth_[19]*space[c]+record[c]));
+      float transport[2],transportOut[2];
+      for(int c=0;c<2;++c)transport[c]=panned[c];
 #else
       const float repeats=echo_.tick((wet[0]+wet[1])*.5f,smooth_[11],enabled);
-      for(int c=0;c<2;++c)out[2*n+c]=ceiling(gain*(wet[c]+smooth_[9]*repeats+record[c]));
+      float transport[2],transportOut[2];
+      for(int c=0;c<2;++c)transport[c]=wet[c]+smooth_[9]*repeats;
 #endif
+      tape_.tick(transport,transportOut,smooth_[kTape],target_[kTape]>0.f);
+      for(int c=0;c<2;++c)out[2*n+c]=ceiling(gain*(transportOut[c]+record[c]));
     }
   }
  private:
@@ -278,14 +302,16 @@ class DSP {
   uint32_t random_=0x2241200u;
   float noiseFilter_[2]={};
   float bpm_=120.f;
+#ifndef CREAM_GRIT_MASTER
   SyncEcho echo_;
+#endif
 #ifdef CREAM_GRIT_MASTER
   SimpleChorus chorus_;
-  SimpleReverb reverb_;
   RandomPan pan_;
 #endif
   PitchShift pitch_;
   VinylNoise vinyl_;
+  TapeWow tape_;
   float pitchActive_=0.f;
 };
 }

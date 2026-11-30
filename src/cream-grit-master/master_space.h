@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include "../cream-grit/cream_simd.h"
 
 namespace cream {
 class SimpleChorus {
@@ -82,12 +83,13 @@ class SimpleReverb {
       filter_+=.004158f*(filterTarget_-filter_);
       const float read[4]={a_.read(),b_.read(),c_.read(),d_.read()};
       for(int i=0;i<4;++i){lp(read[i],feedback_[i],filter_);gain_[i]+=.004158f*(gainTarget_[i]-gain_[i]);}
-      const float x=feedback_[0],y=feedback_[1],z=feedback_[2],w=feedback_[3];
+    const float x=feedback_[0],y=feedback_[1],z=feedback_[2],w=feedback_[3];
+    float mixed[4];mixFeedback4(feedback_,gain_,mixed);
       const float l=apL_.allpass(in[0]),r=apR_.allpass(in[1]);
-      a_.write(.35f*l+.5f*(x+y+z+w)*gain_[0]);
-      b_.write(.35f*r+.5f*(x-y+z-w)*gain_[1]);
-      c_.write(.247487f*(l+r)+.5f*(x+y-z-w)*gain_[2]);
-      d_.write(.247487f*(l-r)+.5f*(x-y-z+w)*gain_[3]);
+      a_.write(.35f*l+mixed[0]);
+      b_.write(.35f*r+mixed[1]);
+      c_.write(.247487f*(l+r)+mixed[2]);
+      d_.write(.247487f*(l-r)+mixed[3]);
       previous_[0]=current_[0];previous_[1]=current_[1];
       current_[0]=.35f*(x+z-y);current_[1]=.35f*(y+w-z);
     }

@@ -3,13 +3,14 @@
 #include "unit.h"
 #include "cream_dsp.h"
 namespace cream {
+constexpr int kRingOnAmount=15,kRingOnHz=2;
 #ifdef CREAM_GRIT_MASTER
-// P-SCOPE=HIGH; CHORUS ON=30%/0.8Hz/50% depth; R-DAMP=60%; RING ON=50%/230Hz.
-constexpr int kUiCount=24;
-static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19,20,22,23,kComp,kPMode,kRing,kVinyl};
+// P-SCOPE=HIGH; CHORUS ON=30%/0.8Hz/50% depth. Spatial returns use Cream Space.
+constexpr int kUiCount=20;
+static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,12,13,15,16,kTape,22,23,kComp,kPMode,kRing,kVinyl};
 #else
-constexpr int kUiCount=18;
-static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,kComp,kPMode,kRing,kVinyl};
+constexpr int kUiCount=19;
+static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,kComp,kPMode,kRing,kVinyl,kTape};
 #endif
 static_assert(kUiCount<=UNIT_MAX_PARAM_COUNT,"drumlogue parameter limit");
 }
@@ -42,7 +43,7 @@ class Delay {
     const int k=cream::kUiMap[i];
     if(k==cream::kRing){
       // One atomic toggle; frequency is derived in sync() on the audio thread.
-      params_[k].store(v>0?50:0,std::memory_order_relaxed);
+      params_[k].store(v>0?cream::kRingOnAmount:0,std::memory_order_relaxed);
 #ifdef CREAM_GRIT_MASTER
     } else if(k==16){
       params_[k].store(v>0?30:0,std::memory_order_relaxed);
@@ -75,7 +76,7 @@ class Delay {
   void LoadPreset(uint8_t i) {
 #ifdef CREAM_GRIT_MASTER
     if(i>3)return;
-    const int* p=i==3?cream::kDrift:i==2?cream::kWide:i==1?cream::kDown:cream::kDefault;
+    const int* p=i==3?cream::kDrift:i==2?cream::kWornTape:i==1?cream::kDown:cream::kDefault;
 #else
     if(i>1) return;
     const int* p=i?cream::kDown:cream::kDefault;
@@ -86,7 +87,7 @@ class Delay {
   uint8_t getPresetIndex() const { return preset_.load(std::memory_order_relaxed); }
   static const char* getPresetName(uint8_t i) {
 #ifdef CREAM_GRIT_MASTER
-    if(i==2)return "Wide Space";
+    if(i==2)return "Worn Tape";
     if(i==3)return "Random Drift";
 #endif
     return i==0?"12bit":i==1?"Down Dirt":nullptr;
@@ -100,9 +101,9 @@ class Delay {
     }
     p[14]=0; // HIGH scope in both drumlogue editions.
 #ifdef CREAM_GRIT_MASTER
-    p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;p[21]=60;
+    p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;p[20]=18;p[21]=60;
 #endif
-    p[cream::kRingHz]=p[cream::kRing]>0?230:0;
+    p[cream::kRingHz]=p[cream::kRing]>0?cream::kRingOnHz:0;
     if(changed){dsp_.set(p);configured_=true;}
     const uint32_t t=tempo_.load(std::memory_order_relaxed);
     if(t!=cachedTempo_){dsp_.setTempo(t*(1.f/65536.f));cachedTempo_=t;}

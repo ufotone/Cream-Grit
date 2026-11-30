@@ -1,4 +1,5 @@
 #include "cream_dsp.h"
+#include "../src/cream-space/cream_space_dsp.h"
 #include <chrono>
 #include <cstdio>
 #include <memory>
@@ -16,15 +17,16 @@ static V impulseReverb(float decay,float damp){
 static double energy(const V& x,int begin,int end){double e=0;for(int i=begin*2;i<end*2;++i)e+=double(x[i])*x[i];return e;}
 static double brightness(const V& x){double e=0,d=0;for(size_t i=2;i<x.size();++i){e+=double(x[i])*x[i];double delta=x[i]-x[i-2];d+=delta*delta;}return std::sqrt(d/e);}
 static V render(const V& input,int block,bool wide){
-  auto dsp=std::make_unique<cream::DSP>();
-  dsp->set(wide?cream::kWide:cream::kDefault);dsp->setTempo(92);dsp->reset();V out(input.size());
+  auto dsp=std::make_unique<creamspace::DSP>();
+  int controls[creamspace::kCount];for(int i=0;i<creamspace::kCount;++i)controls[i]=creamspace::kWide[i];
+  if(!wide)controls[0]=controls[1]=controls[4]=0;dsp->set(controls);dsp->setTempo(92);dsp->reset();V out(input.size());
   for(size_t n=0;n<input.size()/2;n+=block)dsp->process(input.data()+2*n,out.data()+2*n,std::min(size_t(block),input.size()/2-n));
   return out;
 }
 int main(){
   auto mono=std::make_unique<cream::SyncEcho>();
-  auto core=std::make_unique<cream::DSP>();
-  int monoParams[cream::kCount]={0,0,0,55,350,12,0,0,0,100,2,0,0,100,1,0,0,8,40,0,18,60};
+  auto core=std::make_unique<creamspace::DSP>();
+  int monoParams[creamspace::kCount]={0,100,2,0,0,18,60,0,8,40};
   core->set(monoParams);core->reset();bool same=true;float peak=0;
   for(int n=0;n<10000;++n){float in[2]={n==0?.2f:0.f,0},out[2];core->process(in,out,1);if(n>10){same &= out[0]==out[1];peak=std::max(peak,std::fabs(out[0]));}}
   check(same&&peak>.02f,"left-only source produces a centered mono echo return");
@@ -78,15 +80,7 @@ int main(){
   for(int n=0;n<48000*4;++n){float source[2]={.1f,.1f};pan->tick(source,moved,.9f,2.f,false,true);const float l=moved[0]*moved[0],r=moved[1]*moved[1];repeatable &= (r-l)/(l+r)==sinePan[n];}
   check(repeatable,"random pan resets deterministically");
   check(sizeof(cream::RandomPan)<=64,"random pan has no audio delay buffer");
-  V pulse(48000*4*2,0);for(int n=0;n<12000;++n)pulse[2*n]=pulse[2*n+1]=.1f*std::sin(n*.057595865f);
-  auto tails=[&](int amount){
-    auto d=std::make_unique<cream::DSP>();int p[cream::kCount];for(int i=0;i<cream::kCount;++i)p[i]=cream::kWide[i];
-    p[15]=amount;p[19]=50;p[20]=40;p[23]=1;d->set(p);d->reset();V result(pulse.size());d->process(pulse.data(),result.data(),pulse.size()/2);return result;
-  };
-  auto fixedTail=tails(0),movingTail=tails(90);bool sameTail=true;double tailEnergy=0;
-  for(size_t i=72000*2;i<fixedTail.size();++i){sameTail &= fixedTail[i]==movingTail[i];tailEnergy+=double(fixedTail[i])*fixedTail[i];}
-  check(sameTail&&tailEnergy>1.e-10,"pan moves the main sound without moving echo and reverb tails");
-  check(cream::SyncEcho::kBytes+cream::PitchShift::kBytes+cream::SimpleChorus::kBytes+cream::SimpleReverb::kBytes==150084&&sizeof(cream::DSP)<163840,"all audio buffers total 150084 bytes; complete DSP fits below 160KiB");
+  check(cream::DSP::kAudioBytes==37888&&sizeof(cream::DSP)<49152,"MASTER uses 37KiB of audio buffers after moving spatial returns");
   auto dsp=std::make_unique<cream::DSP>();int p[cream::kCount];
   for(int i=0;i<cream::kCount;++i)p[i]=cream::kWide[i];
   p[9]=100;p[11]=85;p[12]=-24;p[15]=100;p[16]=100;p[17]=30;p[18]=100;p[19]=100;p[20]=80;p[21]=0;p[22]=80;p[23]=1;
@@ -102,7 +96,7 @@ int main(){
     dsp->process(hot,result,64);
     for(float v:result){finite &= std::isfinite(v);bounded &= std::fabs(v)<=1;}
   }
-  check(finite&&bounded,"pitch, random pan, mono echo, chorus and reverb stay finite and bounded on hot input");
+  check(finite&&bounded,"MASTER pitch, random pan and chorus stay finite and bounded on hot input");
   const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
   std::printf("Stress render: %d audio seconds in %.1f ms on this runner; DSP object %zu bytes\n",seconds,ms,sizeof(cream::DSP));
   return failures?1:0;

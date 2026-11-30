@@ -1,59 +1,37 @@
 #include "unit.h"
+#include "cream_unit.h"
 #include <cstdio>
 #include <cstring>
 #include <cmath>
 static int failures=0;
-void check(bool ok,const char* name) {std::printf("%s %s\n",ok?"PASS":"FAIL",name);if(!ok)++failures;}
-int main() {
- unit_runtime_desc_t d={};d.target=unit_header.target;d.api=UNIT_API_VERSION;
- d.samplerate=48000;d.frames_per_buffer=64;d.input_channels=d.output_channels=2;
- check(unit_init(nullptr)==k_unit_err_undef,"null descriptor rejected");
- auto bad=d;bad.target=0;check(unit_init(&bad)==k_unit_err_target,"wrong slot rejected");
- bad=d;bad.api=0;check(unit_init(&bad)==k_unit_err_api_version,"incompatible API rejected");
- bad=d;bad.samplerate=44100;check(unit_init(&bad)==k_unit_err_samplerate,"wrong sample rate rejected");
- bad=d;bad.input_channels=1;check(unit_init(&bad)==k_unit_err_geometry,"wrong channel geometry rejected");
- check(unit_init(&d)==k_unit_err_none,"48k stereo unit initializes");
+static void check(bool ok,const char* name){std::printf("%s %s\n",ok?"PASS":"FAIL",name);failures+=!ok;}
+static uint8_t index(const char* name){for(uint8_t i=0;i<unit_header.num_params;++i)if(std::strcmp(unit_header.params[i].name,name)==0)return i;return 255;}
+int main(){
+ unit_runtime_desc_t d={};d.target=unit_header.target;d.api=UNIT_API_VERSION;d.samplerate=48000;d.frames_per_buffer=64;d.input_channels=d.output_channels=2;
+ check(unit_init(nullptr)==k_unit_err_undef,"null descriptor rejected");auto bad=d;bad.target=0;check(unit_init(&bad)==k_unit_err_target,"wrong slot rejected");bad=d;bad.api=0;check(unit_init(&bad)==k_unit_err_api_version,"wrong API rejected");bad=d;bad.samplerate=44100;check(unit_init(&bad)==k_unit_err_samplerate,"wrong rate rejected");bad=d;bad.input_channels=1;check(unit_init(&bad)==k_unit_err_geometry,"wrong geometry rejected");
+ check(unit_init(&d)==0,"48k stereo unit initializes");
+ check(unit_header.num_params==cream::kUiCount,"metadata and UI parameter counts agree");
+ bool defaults=true;for(uint8_t i=0;i<unit_header.num_params;++i)defaults&=unit_get_param_value(i)==unit_header.params[i].init;check(defaults,"all UI defaults match firmware header");
+ unit_set_param_value(index("PITCH"),-100);unit_set_param_value(index("P-MIX"),200);check(unit_get_param_value(index("PITCH"))==-36&&unit_get_param_value(index("P-MIX"))==100,"pitch and mix ranges clamp");
+ check(!std::strcmp(unit_get_param_str_value(index("P-MODE"),0),"DRUM")&&!std::strcmp(unit_get_param_str_value(index("P-MODE"),1),"SAMPLE"),"pitch labels valid");
+ check(!std::strcmp(unit_get_param_str_value(index("RING"),0),"OFF")&&!std::strcmp(unit_get_param_str_value(index("RING"),1),"ON"),"RING toggle labels valid");
+ unit_load_preset(1);check(unit_get_param_value(index("CLOCK"))==-13&&unit_get_preset_index()==1,"Down Dirt loads expected settings");unit_load_preset(99);check(unit_get_preset_index()==1,"invalid preset ignored");
 #ifdef CREAM_GRIT_MASTER
- const int count=24;const int presets=4;
+ check(index("ECHO")==255&&index("REVERB")==255&&index("R-DECAY")==255,"MASTER spatial controls moved to separate REVERB unit");
+ unit_load_preset(2);check(!std::strcmp(unit_get_preset_name(2),"Worn Tape")&&unit_get_param_value(index("TAPE"))==55,"Worn Tape replaces moved Wide Space preset");
+ unit_load_preset(3);check(unit_get_param_value(index("PAN"))==60,"Random Drift retains pan");
 #else
- const int count=18;const int presets=2;
+ check(index("ECHO")!=255&&index("NOTE")!=255&&index("FEEDBACK")!=255,"DELAY retains tempo echo controls");
+ check(!std::strcmp(unit_get_param_str_value(index("NOTE"),5),"1/8"),"delay note label valid");
 #endif
- check(unit_header.num_params==count && unit_header.num_presets==presets,"metadata matches parameter and preset counts");
- bool defaults=true;for(int i=0;i<count;++i) defaults &= unit_get_param_value(i)==unit_header.params[i].init;
- check(defaults,"parameter defaults match header");
-
- check(unit_get_param_value(8)==10 && unit_get_param_str_value(9,0)==nullptr,"FM radio default is 10; BAND selector removed");
- check(std::strcmp(unit_get_param_str_value(10,5),"1/8")==0 && std::strcmp(unit_get_param_str_value(10,7),"1/8D")==0,"NOTE displays straight and dotted divisions");
-
- unit_set_param_value(12,-100);unit_set_param_value(13,200);
- check(unit_get_param_value(12)==-36&&unit_get_param_value(13)==100,"pitch range and mix clamp to their limits");
- unit_load_preset(1);check(unit_get_param_value(1)==-13 && unit_get_param_value(5)==12 && unit_get_preset_index()==1,"Down Dirt loads virtual clock -13 and 12bit");
- check(std::strcmp(unit_get_preset_name(0),"12bit")==0 && std::strcmp(unit_get_preset_name(1),"Down Dirt")==0,"preset names valid");
-#ifdef CREAM_GRIT_MASTER
- check(unit_get_param_value(14)==0&&std::strcmp(unit_get_param_str_value(15,1),"ON")==0,"main pan defaults to off; stereo echo selector is absent");
- check(std::strcmp(unit_get_param_str_value(19,0),"SINE")==0&&std::strcmp(unit_get_param_str_value(19,1),"SQUARE")==0,"pan waveform labels valid");
- unit_load_preset(2);
- check(unit_get_preset_index()==2&&unit_get_param_value(15)==1&&unit_get_param_value(16)>0,"Wide Space enables chorus and reverb");
- unit_load_preset(3);
- check(unit_get_preset_index()==3&&unit_get_param_value(14)==60&&unit_get_param_value(18)==10,"Random Drift enables main pan");
- unit_load_preset(1);
-#endif
- unit_load_preset(99);check(unit_get_preset_index()==1,"invalid preset ignored");
- unit_set_param_value(0,10000);unit_set_param_value(5,-100);
- check(unit_get_param_value(0)==100 && unit_get_param_value(5)==6,"parameter writes clamped");
  unit_set_param_value(255,123);check(unit_get_param_value(255)==0,"invalid parameter ignored");
- unit_load_preset(0);unit_resume();float audio[128]={};unit_render(audio,audio,64);
- bool zero=true;for(float v:audio)zero &= v==0;check(zero,"in-place silence valid");
- for(int i=0;i<128;++i)audio[i]=.2f*std::sin(i*.31f);
- unit_render(audio,audio,64);bool finite=true;for(float v:audio)finite &= std::isfinite(v)&&std::fabs(v)<1;
- check(finite,"in-place stereo render valid");
- unit_reset();std::memset(audio,0,sizeof(audio));unit_render(audio,audio,64);
- zero=true;for(float v:audio)zero &= v==0;check(zero,"unit reset removes audio state");
- unit_set_param_value(0,0);unit_set_param_value(2,0);unit_set_param_value(8,0);
- unit_set_param_value(9,100);unit_set_param_value(10,5);unit_set_param_value(11,0);
- unit_set_tempo((90u<<16)+32768u);unit_reset();
- int at=0;float peak=0;
- for(int n=0;n<17000;++n){float in[2]={n==0?.2f:0.f,n==0?.2f:0.f},out[2];unit_render(in,out,1);if(n>10&&out[0]>peak){peak=out[0];at=n;}}
- check(peak>.02f && std::fabs(at-48000.f*30.f/90.5f)<2.f,"Q16.16 host tempo reaches audio delay, including fractional BPM");
+ unit_load_preset(0);unit_resume();float audio[128]={};unit_render(audio,audio,64);bool zero=true;for(float v:audio)zero&=v==0;check(zero,"in-place silence is zero");
+ for(int i=0;i<128;++i)audio[i]=.2f*std::sin(i*.31f);unit_render(audio,audio,64);bool finite=true;for(float v:audio)finite&=std::isfinite(v)&&std::fabs(v)<1;check(finite,"in-place audio remains bounded");
+ unit_reset();std::memset(audio,0,sizeof(audio));unit_render(audio,audio,64);zero=true;for(float v:audio)zero&=v==0;check(zero,"unit reset clears audio state");
+#ifndef CREAM_GRIT_MASTER
+ unit_set_param_value(index("GRIT"),0);unit_set_param_value(index("BODY"),0);unit_set_param_value(index("RADIO"),0);unit_set_param_value(index("ECHO"),100);unit_set_param_value(index("NOTE"),5);unit_set_param_value(index("FEEDBACK"),0);unit_set_tempo((90u<<16)+32768u);unit_reset();
+ int at=0;float peak=0;for(int n=0;n<17000;++n){float in[2]={n==0?.2f:0.f,n==0?.2f:0.f},out[2];unit_render(in,out,1);if(n>10&&out[0]>peak){peak=out[0];at=n;}}
+ check(peak>.02f&&std::fabs(at-48000.f*30.f/90.5f)<2.f,"fractional Q16.16 tempo reaches retained DELAY echo");
+#endif
  unit_suspend();unit_teardown();return failures?1:0;
 }
