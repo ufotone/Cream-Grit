@@ -29,7 +29,7 @@ int main() {
   // Existing processing must remain bit-exact when the new features are off.
   defaults();p[12]=-7;p[9]=40;p[11]=65;
 #ifdef CREAM_GRIT_MASTER
-  p[15]=50;p[16]=35;p[19]=25;
+  p[15]=50;p[16]=35;p[9]=p[19]=0; // Spatial returns now belong to Cream Space.
 #endif
   d->set(p);d->reset();ref->set(p);ref->reset();
   for(int n=0;n<frames;n+=64){d->process(&in[2*n],&a[2*n],64);ref->process(&in[2*n],&b[2*n],64);}

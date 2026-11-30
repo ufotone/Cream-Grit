@@ -42,7 +42,7 @@ int main(){
    p[cream::kRingHz]=on?cream::kRingOnHz:0;
    p[14]=0;
 #ifdef CREAM_GRIT_MASTER
-   p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;p[21]=60;
+   p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;p[20]=18;p[21]=60;
 #endif
    ref->set(p);ref->reset();ref->process(in.data(),a.data(),48000);u->Process(in.data(),b.data(),48000);
    check(a==b,"preset, fixed parameters and RING toggle match DSP");

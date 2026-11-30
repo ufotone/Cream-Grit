@@ -1,0 +1,10 @@
+PROJECT := cream_space
+PROJECT_TYPE := revfx
+CSRC = header.c
+CXXSRC = unit.cc
+ASMSRC =
+ASMXSRC =
+UINCDIR =
+ULIBDIR =
+ULIBS = -lm -lc
+UDEFS =

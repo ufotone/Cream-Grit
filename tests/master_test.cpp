@@ -76,7 +76,7 @@ int main() {
   unit_reset();
   for(int n=0;n<count;n+=64)unit_render(stereo.data()+2*n,actual.data()+2*n,std::min(64,count-n));
   check(actual==expected,"stereo compatibility path matches master output");
-  check(cream::SyncEcho::kBytes+cream::PitchShift::kBytes+cream::SimpleChorus::kBytes+cream::SimpleReverb::kBytes==150084,"audio buffers use 150084 bytes");
+  check(cream::DSP::kAudioBytes==37888&&sizeof(cream::DSP)<49152,"MASTER audio buffers are 37KiB and full DSP stays below 48KiB");
   unit_teardown();
   return failures?1:0;
 }

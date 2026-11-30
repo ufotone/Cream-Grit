@@ -17,11 +17,17 @@ KORG drumlogue用のローファイ、ピッチシフト、テンポ同期ディ
 Windowsは動作確認済み。**Macは未テストのアルファ版**です。WindowsはVST3 / Standalone、MacはVST3 / AU / Standaloneをビルドしています。
 導入・使い方・パラメーターは専用ページをご覧ください。以下はdrumlogue版の説明です。
 
-### drumlogue VINYL試作版 — v0.8.1-preview.1
+### drumlogue v0.9.0-preview.1 — 質感と空間系を分離
 
-**[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.1-preview.1)** · **[VINYLの使い方・検証結果](VINYL.md)**
+**[Release・3ユニットをダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.0-preview.1)** · **[現行版の使い方・全パラメーター](DRUMLOGUE.md)**
 
-レコードのサーフェスノイズと小さなチリチリ音を加えるVINYL（0〜100%、初期値OFF）を追加しました。MASTER・DELAY両版に対応。入力が無音でも鳴り、LEVELで音声と一緒に調整できます。クラックルはマスターテンポに追従し、1小節あたり最大2回。RINGは15%・2 Hzへ変更しました。既存パラメーターの位置はv0.7から変更していません。**実機動作・負荷・聴感は未確認です。**
+MASTERはローファイ・ピッチ・TAPE・VINYL・RINGなどの質感処理へ集中し、Wide Spaceは別のREVERBユニット「Cream Space」に保存しました。VINYLは本体BPMに追従して1小節あたり最大2回。RINGは15%・2 Hzへ変更し、カセット風ワウ＆フラッターのTAPEも追加。NEONによる4レーン処理を使用しています。**実機動作・負荷は未確認。MASTERの旧FX設定はプリセットを読み直して再設定してください。**
+
+### 過去のVINYL試作版 — v0.8.0-preview.1
+
+**[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.0-preview.1)** · **[VINYLの使い方・検証結果](VINYL.md)**
+
+レコードのサーフェスノイズと小さなチリチリ音を加えるVINYL（0〜100%、初期値OFF）を追加しました。MASTER・DELAY両版に対応。入力が無音でも鳴り、LEVELで音声と一緒に調整できます。既存パラメーターの位置はv0.7から変更していません。**実機動作・負荷・聴感は未確認です。**
 
 ### drumlogue逆移植試作版 — v0.7.0-preview.1
 
@@ -103,11 +109,17 @@ PITCHが0、またはP-MIXが0ならピッチ処理を休止します。FULL・P
 
 ## English
 
-### drumlogue VINYL preview — v0.8.1-preview.1
+### drumlogue v0.9.0-preview.1 — separate texture and space
 
-**[Release / downloads](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.1-preview.1)** · **[VINYL usage and validation](VINYL.md#english)**
+**[Release / download all three units](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.0-preview.1)** · **[Current guide and all controls](DRUMLOGUE.md#english)**
 
-Adds VINYL (0–100%, initially OFF): record surface noise and small random crackles, for both MASTER and DELAY. It also runs on silence; LEVEL controls audio and noise together. Crackles follow master BPM with at most two events per four-beat turn. RING is now 15% at 2 Hz. Existing control positions are unchanged from v0.7. **Hardware operation, load and listening quality are untested.**
+MASTER focuses on lo-fi, pitch, TAPE, VINYL and RING texture; Wide Space is preserved in the separate Cream Space REVERB unit. VINYL follows master BPM with at most two crackles per four-beat turn. RING is now 15% at 2 Hz, with cassette-style TAPE wow/flutter added. Four-lane NEON processing is used. **Hardware operation and headroom are untested. Reload and reconfigure MASTER presets because control positions changed.**
+
+### Earlier VINYL preview — v0.8.0-preview.1
+
+**[Release / downloads](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.0-preview.1)** · **[VINYL usage and validation](VINYL.md#english)**
+
+Adds VINYL (0–100%, initially OFF): record surface noise and small random crackles, for both MASTER and DELAY. It also runs on silence; LEVEL controls audio and noise together. Existing control positions are unchanged from v0.7. **Hardware operation, load and listening quality are untested.**
 
 ### drumlogue backport preview — v0.7.0-preview.1
 

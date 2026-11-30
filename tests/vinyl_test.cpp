@@ -91,8 +91,9 @@ int main(int argc,char** argv){
   auto clean=std::unique_ptr<cream::DSP>(new cream::DSP);p[8]=80;p[cream::kVinyl]=100;d->set(p);d->reset();p[cream::kVinyl]=0;clean->set(p);clean->reset();Audio a(tone.size()),b(tone.size());
   d->process(tone.data(),a.data(),frames);clean->process(tone.data(),b.data(),frames);d->set(p);d->process(tone.data(),a.data(),frames);clean->process(tone.data(),b.data(),frames);
   check(std::equal(a.end()-96000,a.end(),b.end()-96000),"VINYL toggles do not disturb RADIO or other DSP state");
-  auto unit=std::unique_ptr<Delay>(new Delay);uint8_t index=static_cast<uint8_t>(cream::kUiCount-1);
-  check(cream::kUiMap[index]==cream::kVinyl&&unit->getParameterValue(index)==0,"VINYL appended to existing UI indices, initially off");
+  auto unit=std::unique_ptr<Delay>(new Delay);uint8_t index=0;
+  for(uint8_t i=0;i<cream::kUiCount;++i)if(cream::kUiMap[i]==cream::kVinyl)index=i;
+  check(cream::kUiMap[index]==cream::kVinyl&&unit->getParameterValue(index)==0,"VINYL is exposed and initially off");
   unit->setParameter(index,10000);check(unit->getParameterValue(index)==100,"VINYL UI clamps maximum");unit->setParameter(index,-1);check(unit->getParameterValue(index)==0,"VINYL UI clamps minimum");
 #ifdef CREAM_GRIT_MASTER
   const uint8_t presets=4;
