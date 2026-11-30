@@ -5,11 +5,11 @@
 namespace cream {
 #ifdef CREAM_GRIT_MASTER
 // P-SCOPE=HIGH; CHORUS ON=30%/0.8Hz/50% depth; R-DAMP=60%; RING ON=50%/230Hz.
-constexpr int kUiCount=23;
-static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19,20,22,23,kComp,kPMode,kRing};
+constexpr int kUiCount=24;
+static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19,20,22,23,kComp,kPMode,kRing,kVinyl};
 #else
-constexpr int kUiCount=17;
-static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,kComp,kPMode,kRing};
+constexpr int kUiCount=18;
+static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,kComp,kPMode,kRing,kVinyl};
 #endif
 static_assert(kUiCount<=UNIT_MAX_PARAM_COUNT,"drumlogue parameter limit");
 }

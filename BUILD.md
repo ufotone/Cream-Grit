@@ -54,3 +54,20 @@ backport_unit_master.exe
 `tests/reference` is a frozen copy of the pre-backport DSP used by the backport and
 VST null checks. Keep it with the source bundle. See `BACKPORT.md` for the chosen
 fixed parameters, CPU approximations and the limits of desktop verification.
+
+
+## VINYL checks
+
+Run in a Visual Studio developer command prompt. Replace `SDK_COMMON` with the
+logue-sdk `platform/drumlogue/common` directory.
+
+```bat
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict /I SDK_COMMON tests\vinyl_test.cpp /Fe:vinyl_delay.exe
+vinyl_delay.exe
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict /DCREAM_GRIT_MASTER=1 /I SDK_COMMON tests\vinyl_test.cpp /Fe:vinyl_master.exe
+vinyl_master.exe vinyl-noise-preview.wav
+```
+
+The optional WAV is isolated noise at VINYL 25 / 50 / 100, four seconds each with
+half-second gaps, at actual output level (not normalized). VINYL is independent
+of the VST build; see `VINYL.md` for the bilingual hardware guide.

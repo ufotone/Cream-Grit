@@ -36,13 +36,13 @@ int main() {
   check(difference()==0,"legacy DSP bit-exact with additions disabled");
   // SAMPLE is the 48 kHz VST algorithm, including CLOCK interaction.
   defaults();p[12]=-12;p[1]=-13;p[cream::kPMode]=1;
-  std::copy(p,p+cream::kCount,q);q[creamvst::kPMode]=1;
+  std::copy(p,p+creamvst::kCount,q);q[creamvst::kPMode]=1;
   d->set(p);d->reset();vst->set(q);vst->reset();
   d->process(in.data(),a.data(),frames);vst->process(in.data(),b.data(),frames);
   check(difference()<1e-6,"SAMPLE matches VST at 48 kHz");
   // Measure the control-rate compressor / polynomial carrier approximation.
   defaults();p[cream::kComp]=100;p[cream::kRing]=50;p[cream::kRingHz]=230;
-  std::copy(p,p+cream::kCount,q);q[creamvst::kPMode]=2;
+  std::copy(p,p+creamvst::kCount,q);q[creamvst::kPMode]=2;
   d->set(p);d->reset();vst->set(q);vst->reset();
   d->process(in.data(),a.data(),frames);vst->process(in.data(),b.data(),frames);
   check(difference()<.04,"COMP/RING approximation has bounded peak error on transient input");

@@ -5,10 +5,10 @@ const __unit_header unit_header_t unit_header = {
     .api = UNIT_API_VERSION,
     .dev_id = 0x55344752U,
     .unit_id = 0x43524732U,
-    .version = 0x00000700U,
+    .version = 0x00000800U,
     .name = "Cream Grit M",
     .num_presets = 4,
-    .num_params = 23,
+    .num_params = 24,
     .params = {
         {0, 100, 0, 65, k_unit_param_type_percent, 0, 0, 0, {"GRIT"}},
         {-24, 0, 0, 0, k_unit_param_type_semi, 0, 0, 0, {"CLOCK"}},
@@ -32,6 +32,7 @@ const __unit_header unit_header_t unit_header = {
         {0,1,0,0,k_unit_param_type_strings,0,0,0,{"P-WAVE"}},
         {0,100,0,0,k_unit_param_type_percent,0,0,0,{"COMP"}},
         {0,1,0,0,k_unit_param_type_strings,0,0,0,{"P-MODE"}},
-        {0,1,0,0,k_unit_param_type_strings,0,0,0,{"RING"}}
+        {0,1,0,0,k_unit_param_type_strings,0,0,0,{"RING"}},
+        {0,100,0,0,k_unit_param_type_percent,0,0,0,{"VINYL"}}
     }
 };
