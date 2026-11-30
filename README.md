@@ -17,6 +17,12 @@ KORG drumlogue用のローファイ、ピッチシフト、テンポ同期ディ
 Windowsは動作確認済み。**Macは未テストのアルファ版**です。WindowsはVST3 / Standalone、MacはVST3 / AU / Standaloneをビルドしています。
 導入・使い方・パラメーターは専用ページをご覧ください。以下はdrumlogue版の説明です。
 
+### drumlogue VINYL試作版 — v0.8.0-preview.1
+
+**[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.0-preview.1)** · **[VINYLの使い方・検証結果](VINYL.md)**
+
+レコードのサーフェスノイズと小さなチリチリ音を加えるVINYL（0〜100%、初期値OFF）を追加しました。MASTER・DELAY両版に対応。入力が無音でも鳴り、LEVELで音声と一緒に調整できます。既存パラメーターの位置はv0.7から変更していません。**実機動作・負荷・聴感は未確認です。**
+
 ### drumlogue逆移植試作版 — v0.7.0-preview.1
 
 **[試作版Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.7.0-preview.1)** · **[導入・仕様・検証結果](BACKPORT.md)**
@@ -96,6 +102,12 @@ v0.6.0-beta.1では、コーラスの後にディレイとリバーブを並列�
 PITCHが0、またはP-MIXが0ならピッチ処理を休止します。FULL・P-MIX 100%では処理対象の音全体をピッチ音に置き換えます。DELAY版では本体側の原音が並列に鳴り、MASTER版ではMASTERに送った音を直接処理します。ピッチダウンでは前段LPFを弱め、ピッチアップでは折り返し対策。
 
 ## English
+
+### drumlogue VINYL preview — v0.8.0-preview.1
+
+**[Release / downloads](https://github.com/ufotone/Cream-Grit/releases/tag/v0.8.0-preview.1)** · **[VINYL usage and validation](VINYL.md#english)**
+
+Adds VINYL (0–100%, initially OFF): record surface noise and small random crackles, for both MASTER and DELAY. It also runs on silence; LEVEL controls audio and noise together. Existing control positions are unchanged from v0.7. **Hardware operation, load and listening quality are untested.**
 
 ### drumlogue backport preview — v0.7.0-preview.1
 

@@ -14,9 +14,9 @@ int main() {
  bad=d;bad.input_channels=1;check(unit_init(&bad)==k_unit_err_geometry,"wrong channel geometry rejected");
  check(unit_init(&d)==k_unit_err_none,"48k stereo unit initializes");
 #ifdef CREAM_GRIT_MASTER
- const int count=23;const int presets=4;
+ const int count=24;const int presets=4;
 #else
- const int count=17;const int presets=2;
+ const int count=18;const int presets=2;
 #endif
  check(unit_header.num_params==count && unit_header.num_presets==presets,"metadata matches parameter and preset counts");
  bool defaults=true;for(int i=0;i<count;++i) defaults &= unit_get_param_value(i)==unit_header.params[i].init;
