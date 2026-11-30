@@ -71,3 +71,14 @@ vinyl_master.exe vinyl-noise-preview.wav
 The optional WAV is isolated noise at VINYL 25 / 50 / 100, four seconds each with
 half-second gaps, at actual output level (not normalized). VINYL is independent
 of the VST build; see `VINYL.md` for the bilingual hardware guide.
+
+
+Slow RING validation (both builds can be tested by adding/removing `CREAM_GRIT_MASTER`):
+
+```bat
+cl /nologo /std:c++14 /O2 /EHsc /fp:strict /DCREAM_GRIT_MASTER=1 /I SDK_COMMON tests\slow_ring_test.cpp /Fe:slow_ring_test.exe
+slow_ring_test.exe
+```
+
+The VINYL suite also checks sparse-event counts, tempo scaling, fractional BPM,
+continuous phase across live tempo changes and Q16.16 host-tempo forwarding.

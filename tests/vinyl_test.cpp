@@ -37,7 +37,44 @@ int main(int argc,char** argv){
   mean/=frames;
   std::printf("VINYL max: RMS %.6f peak %.6f mean %.7f stereo correlation %.4f\n",rms(high),peak,mean,cross/std::sqrt(energyL*energyR));
   check(finite&&peak<.16f&&std::fabs(mean)<.0002,"noise stays finite, controlled and near zero DC");
-  check(peak>5*rms(high),"dust crackles rise above the surface-noise bed");
+  std::vector<double> referenceEvents;
+  bool density=true,tempoScale=true;float longPeak=0.f;
+  for(float bpm:{30.f,60.f,90.5f,120.f,180.f,300.f}){
+    cream::VinylNoise noise;noise.setTempo(bpm);noise.reset();
+    const double turn=48000.*240./bpm;
+    std::vector<int> perTurn(32);std::vector<double> events;
+    int previous=-10000000;
+    for(int n=0;n<static_cast<int>(32*turn);++n){
+      float v[2];const bool event=noise.tick(v,1.f,true);
+      longPeak=std::max(longPeak,std::fabs(v[0]));
+      if(event){
+        const int bar=static_cast<int>(n/turn);if(bar<32)++perTurn[bar];
+        density&=(n-previous)>=1.5*48000.*60./bpm-2;
+        previous=n;events.push_back(n/turn);
+      }
+    }
+    const int count=static_cast<int>(events.size());
+    density&=count>=32&&count<=64&&*std::max_element(perTurn.begin(),perTurn.end())<=2;
+    if(referenceEvents.empty())referenceEvents=events;
+    else {
+      tempoScale&=events.size()==referenceEvents.size();
+      if(events.size()==referenceEvents.size())for(size_t i=0;i<events.size();++i)tempoScale&=std::fabs(events[i]-referenceEvents[i])<.003;
+    }
+    std::printf("VINYL %.1f BPM: %d events in 32 turns (%.3f/turn), max %d/turn\n",bpm,count,count/32.,*std::max_element(perTurn.begin(),perTurn.end()));
+  }
+  check(density,"four-beat revolution has at most two sparse events with no rapid clusters");
+  check(tempoScale,"event positions follow master BPM from 30 to 300 including fractional tempo");
+  cream::VinylNoise changing;changing.reset();double musicalTurn=0.;std::vector<double> changedEvents;
+  const float tempos[]={120.f,60.f,180.f,90.5f};
+  for(int n=0;musicalTurn<32.;++n){
+    const float bpm=tempos[(n/48000)%4];if(n%48000==0)changing.setTempo(bpm);
+    float v[2];if(changing.tick(v,1.f,true))changedEvents.push_back(musicalTurn);
+    musicalTurn+=bpm/(48000.*240.);
+  }
+  bool continuity=changedEvents.size()==referenceEvents.size();
+  if(continuity)for(size_t i=0;i<changedEvents.size();++i)continuity&=std::fabs(changedEvents[i]-referenceEvents[i])<.003;
+  check(continuity,"live tempo changes preserve revolution phase instead of restarting the cycle");
+  check(longPeak>.025f,"sparse dust impulses remain present above the surface bed");
   check(energyR>0&&cross/std::sqrt(energyL*energyR)>.6&&high!=render(0,silence),"stereo surface remains mostly centered");
   check(high==render(100,silence,1)&&high==render(100,silence,37),"noise is independent of callback block size");
   check(high==render(100,silence),"reset reproduces noise deterministically");
@@ -63,6 +100,12 @@ int main(int argc,char** argv){
   const uint8_t presets=2;
 #endif
   bool off=true;for(uint8_t i=0;i<presets;++i){unit->setParameter(index,100);unit->LoadPreset(i);off&=unit->getParameterValue(index)==0;}check(off,"existing presets leave VINYL off");
+  unit->LoadPreset(0);unit->setParameter(index,100);unit->SetTempo((90u<<16)+32768u);
+  unit_runtime_desc_t runtime={};runtime.samplerate=48000;runtime.input_channels=runtime.output_channels=2;
+  unit->Init(&runtime);
+  std::copy(cream::kDefault,cream::kDefault+cream::kCount,p);p[cream::kVinyl]=100;d->set(p);d->setTempo(90.5f);d->reset();
+  d->process(silence.data(),a.data(),frames);unit->Process(silence.data(),b.data(),frames);
+  check(a==b,"Q16.16 drumlogue master tempo reaches vinyl scheduler");
   if(argc>1){
     Audio preview;
     for(int v:{25,50,100}){auto section=render(v,silence);preview.insert(preview.end(),section.begin(),section.end());preview.insert(preview.end(),48000,0.f);}

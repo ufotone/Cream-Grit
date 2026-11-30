@@ -106,7 +106,9 @@ class DSP {
     target_[22]=v[22]*.1f;target_[23]=static_cast<float>(v[23]);
 #endif
   }
-  void setTempo(float bpm) {if(bpm>0.f)bpm_=std::max(30.f,std::min(300.f,bpm));}
+  void setTempo(float bpm) {
+    if(bpm>0.f){bpm_=std::max(30.f,std::min(300.f,bpm));vinyl_.setTempo(bpm_);}
+  }
   void reset() {
     for (auto &c: ch_) c=Channel{};
     phase_=0.f; envelope_=0.f;
@@ -130,7 +132,10 @@ class DSP {
     const float noiseRelease=pole(1.f/(6.28318530718f*.080f));
     const float compAttack=pole(1.f/(6.28318530718f*.002f));
     const float compRelease=pole(1.f/(6.28318530718f*.090f));
-    const float ringPow=pole(1.f/(6.28318530718f*.008f));
+    // Slow carriers need slow loudness tracking: an 8 ms tracker would cancel
+    // the intended gentle tremolo at 2 Hz. Keep the VST/original fast path.
+    const float ringSeconds=target_[kRingHz]<=10.f?.5f:.008f;
+    const float ringPow=pole(1.f/(6.28318530718f*ringSeconds));
     const float ringGlide=pole(1.f/(6.28318530718f*.002f));
     echo_.setTiming(bpm_,target_[10]);
     for(std::size_t n=0;n<frames;++n) {
@@ -203,8 +208,8 @@ class DSP {
         float dry2=0.f,out2=0.f;
         for(int c=0;c<2;++c){dry2+=wet[c]*wet[c];wet[c]+=m*wet[c]*carrier;out2+=wet[c]*wet[c];}
         // Loudness compensation: the carrier makes the level pump at RM-FREQ (a tremolo).
-        // Track input and output power (~8 ms) and restore the input level, so the ring
-        // colour stays but the overall volume stays where the master level puts it.
+        // Track average input/output power (500 ms for slow carriers, 8 ms
+        // otherwise), preserving the slow movement while controlling mean level.
         ringPowIn_+=ringPow*(dry2-ringPowIn_);
         ringPowOut_+=ringPow*(out2-ringPowOut_);
         const float want=std::sqrt((ringPowIn_+1.e-9f)/(ringPowOut_+1.e-9f));
