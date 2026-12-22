@@ -1,4 +1,5 @@
 #include "../src/cream-grit/cream_simd.h"
+#include "../src/cream-space/space_simd.h"
 #include <cmath>
 #include <cstdio>
 int main(){

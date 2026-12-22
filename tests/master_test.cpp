@@ -56,7 +56,7 @@ int main() {
     quad[4*n]=stereo[2*n];quad[4*n+1]=stereo[2*n+1];
     quad[4*n+2]=.9f;quad[4*n+3]=-.7f;
   }
-  int p[cream::kCount]={80,-13,40,50,350,12,35,0,10,35,7,25,-12,100,0,60,30,8,50,20,18,60,12,0};
+  int p[cream::kCount]={80,-13,40,50,350,12,35,0,10,35,7,25,-12,100,0,60,30,8,50,12,0};
   for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];unit_set_param_value(i,k==16?(p[k]>0?1:0):p[k]);}
   unit_set_tempo((93u<<16)+16384u);unit_reset();
   cream::DSP reference;reference.set(p);reference.setTempo(93.25f);reference.reset();

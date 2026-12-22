@@ -82,8 +82,8 @@ int main(){
   check(sizeof(cream::RandomPan)<=64,"random pan has no audio delay buffer");
   check(cream::DSP::kAudioBytes==37888&&sizeof(cream::DSP)<49152,"MASTER uses 37KiB of audio buffers after moving spatial returns");
   auto dsp=std::make_unique<cream::DSP>();int p[cream::kCount];
-  for(int i=0;i<cream::kCount;++i)p[i]=cream::kWide[i];
-  p[9]=100;p[11]=85;p[12]=-24;p[15]=100;p[16]=100;p[17]=30;p[18]=100;p[19]=100;p[20]=80;p[21]=0;p[22]=80;p[23]=1;
+  for(int i=0;i<cream::kCount;++i)p[i]=cream::kDefault[i];
+  p[9]=100;p[11]=85;p[12]=-24;p[15]=100;p[16]=100;p[17]=30;p[18]=100;p[cream::kPanRate]=80;p[cream::kPanWave]=1;
   dsp->set(p);dsp->reset();bool finite=true,bounded=true;uint32_t random=42;float hot[128],result[128];
 #ifdef __arm__
   const int seconds=4;

@@ -5,9 +5,9 @@ const __unit_header unit_header_t unit_header={
   .api=UNIT_API_VERSION,
   .dev_id=0x55344752U,
   .unit_id=0x43525350U,
-  .version=0x00000100U,
+  .version=0x00000101U,
   .name="Cream Space",
-  .num_presets=1,
+  .num_presets = 0, // Disable drumlogue PRESET page (firmware incompatibility).
   .num_params=10,
   .params={
     {0,100,0,30,k_unit_param_type_percent,0,0,0,{"CHORUS"}},

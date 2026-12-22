@@ -88,7 +88,7 @@ continuous phase across live tempo changes and Q16.16 host-tempo forwarding.
 
 Copy all three directories (`src/cream-grit`, `src/cream-grit-master`,
 `src/cream-space`) into `platform/drumlogue/`. Shared headers are required even
-when building only Cream Space.
+when building only Cream Space: it requires cream-grit for the shared chorus/echo headers, but no longer depends on cream-grit-master.
 
 ```powershell
 docker run --rm --user 0 --entrypoint /bin/bash -v 'C:/path/to/logue-sdk/platform:/workspace' xiashj/logue-sdk:latest /workspace/drumlogue/cream-space/build-sdk.sh

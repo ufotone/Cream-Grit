@@ -4,7 +4,8 @@
 #include <cstddef>
 #include "../cream-grit/sync_echo.h"
 #include "../cream-grit/cream_simd.h"
-#include "../cream-grit-master/master_space.h"
+#include "../cream-grit/chorus.h"
+#include "reverb.h"
 
 namespace creamspace {
 enum { kChorus,kEcho,kNote,kFeedback,kReverb,kDecay,kDamp,kLevel,kRate,kDepth,kCount };

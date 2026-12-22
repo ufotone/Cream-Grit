@@ -7,7 +7,7 @@ constexpr int kRingOnAmount=15,kRingOnHz=2;
 #ifdef CREAM_GRIT_MASTER
 // P-SCOPE=HIGH; CHORUS ON=30%/0.8Hz/50% depth. Spatial returns use Cream Space.
 constexpr int kUiCount=20;
-static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,12,13,15,16,kTape,22,23,kComp,kPMode,kRing,kVinyl};
+static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,12,13,15,16,kTape,kPanRate,kPanWave,kComp,kPMode,kRing,kVinyl};
 #else
 constexpr int kUiCount=19;
 static const int kUiMap[kUiCount]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,kComp,kPMode,kRing,kVinyl,kTape};
@@ -68,7 +68,7 @@ class Delay {
     if(i==10)return cream::SyncEcho::noteName(v);
 #ifdef CREAM_GRIT_MASTER
     if(i==16)return v==0?"OFF":v==1?"ON":nullptr;
-    if(i==23)return v==0?"SINE":v==1?"SQUARE":nullptr;
+    if(i==cream::kPanWave)return v==0?"SINE":v==1?"SQUARE":nullptr;
 #endif
     return i==14?(v==0?"HIGH":v==1?"FULL":nullptr):nullptr;
   }
@@ -101,7 +101,7 @@ class Delay {
     }
     p[14]=0; // HIGH scope in both drumlogue editions.
 #ifdef CREAM_GRIT_MASTER
-    p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;p[20]=18;p[21]=60;
+    p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;
 #endif
     p[cream::kRingHz]=p[cream::kRing]>0?cream::kRingOnHz:0;
     if(changed){dsp_.set(p);configured_=true;}
