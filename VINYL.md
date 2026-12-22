@@ -1,8 +1,12 @@
-# Cream Grit drumlogue — VINYL preview
+# Cream Grit drumlogue — VINYL preview (historical v0.8)
 
 ![Cream Grit — lo-fi audio effect](docs/assets/cream-grit-banner.png)
 
-[Release / ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.0-preview.1) · [現行3ユニットのガイド](DRUMLOGUE.md) · [English](#english) · [v0.7の基本機能](BACKPORT.md)
+[Release / ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.2-preview.1) · [現行3ユニットのガイド](DRUMLOGUE.md) · [English](#english) · [v0.7の基本機能](BACKPORT.md)
+
+現行0.9.2では連続サーフェスノイズを削除し、BPM追従で4拍あたり軽いクリック2回へ変更しました。以下は旧版の記録です。現行仕様は[DRUMLOGUE.md](DRUMLOGUE.md)を参照してください。
+
+Current 0.9.2 removes the continuous surface bed and produces two light BPM-following clicks per four beats. The text below documents the older release; see [DRUMLOGUE.md](DRUMLOGUE.md#english) for current behavior.
 
 ## 日本語
 

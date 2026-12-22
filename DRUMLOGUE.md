@@ -1,8 +1,8 @@
-# Cream Grit + Cream Space — v0.9.1 preview
+# Cream Grit + Cream Space — v0.9.2 preview
 
 ![Cream Grit](docs/assets/cream-grit-banner.png)
 
-[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.1-preview.1) · [English](#english)
+[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.2-preview.1) · [English](#english)
 
 ## 日本語
 
@@ -10,20 +10,20 @@
 
 | ファイル | 本体スロット・コピー先 | 役割 |
 |---|---|---|
-| cream_grit_master.drmlgunit | MASTER / `Units/MasterFXs/` | ローファイ、ピッチ、COMP、RING、VINYL、TAPE、パン、コーラス |
+| cream_grit_master.drmlgunit | MASTER / `Units/MasterFXs/` | ローファイ、ピッチ、COMP、VINYL、TAPE、パン |
 | cream_grit.drmlgunit | DELAY / `Units/DelayFXs/` | ローファイ処理＋従来のテンポ同期エコー。VINYLとTAPEも搭載 |
 | cream_space.drmlgunit | REVERB / `Units/ReverbFXs/` | Wide Spaceのコーラス＋モノラルエコー＋ステレオリバーブ |
 
 ### 今回の変更
 
-- **VINYL**：1小節（4拍）を仮想レコード1周にし、最大2回の発音機会を設定。各75%で発音するので平均約1.5回／周です。位置に小さなランダム差を付け、少なくとも約1.5拍は間隔を空けます。サーフェスノイズは連続で残します。
+- **VINYL**：仮想レコード1周（4拍）につき軽いクラックルを2回鳴らします。位置に小さなランダム差を付け、少なくとも約1.5拍は間隔を空けます。連続したサーフェスノイズはありません。
 - **マスターテンポ追従**：120 BPMなら1周2秒。変更途中でも周期をリセットせず追従します。ただしSDKがFXへ渡すのはBPMで、小節頭や再生位置ではありません。シーケンサーへの位相ロックではなく周期の追従です。
-- **RING**：ON時15%・2 Hz（0.5秒周期）へ変更。平均音量補正を遅くし、薄くゆっくりした揺れを残します。
-- **TAPE**：0〜100%、初期値OFF。0.4 Hzのワウと7 Hzのフラッターで実際に再生位置と音程を揺らします。TAPE=100のテストでは音程偏差RMS約6.2 cents、ピーク約12 cents。50ではRMS約3.1 centsです。音量トレモロだけの処理ではありません。
+- **RING**：MASTERから削除しました。DELAY版はON時15%・2 Hz（0.5秒周期）を維持します。
+- **TAPE**：0〜100%、初期値OFF。0.4 Hzのワウと7 Hzのフラッターで実際に再生位置と音程を揺らします。TAPE=100のテストでは音程偏差RMS約24.8 cents、ピーク約48.5 cents。50ではRMS約12.4 centsです。音量トレモロだけの処理ではありません。
 - **MASTERの空間系を分離**：内蔵エコーとリバーブを削除し、Cream Spaceへ移しました。MASTERのWide SpaceプリセットはWorn Tapeへ変更。元のWide SpaceはCream Spaceに保存しています。
 - **NEON**：パラメーター平滑化を4要素並列化し、4ラインFDNのフィードバック混合にも使用。PCではスカラーへフォールバックします。
 
-VINYLとTAPEは独立です。VINYLは入力が無音でも鳴り、LEVELで音声と一緒に調整できます。TAPEは音声の時間軸を揺らす処理で、無音からノイズを生成しません。TAPE動作時の中心遅延は約2 ms、OFF時は遅延のない完全バイパスです。ON/OFFを短くクロスフェードします。TAPEのワウ／フラッターとRINGは固定周波数で、VINYLだけが本体BPMに追従します。
+VINYLとTAPEは独立です。VINYLは入力が無音でも鳴り、LEVELで音声と一緒に調整できます。TAPEは音声の時間軸を揺らす処理で、無音からノイズを生成しません。TAPE動作時の中心遅延は約5 ms、OFF時は遅延のない完全バイパスです。ON/OFFを短くクロスフェードします。TAPEのワウ／フラッターとRINGは固定周波数で、VINYLだけが本体BPMに追従します。
 
 ### Cream Grit Mのつまみ
 
@@ -41,16 +41,14 @@ VINYLとTAPEは独立です。VINYLは入力が無音でも鳴り、LEVELで音�
 | PITCH | −36–＋24半音（0） | 独立したピッチシフト |
 | P-MIX | 0–100%（100） | ピッチ音への置き換え量 |
 | PAN | 0–100%（0） | ランダムパンの幅 |
-| CHORUS | OFF / ON（OFF） | ON時30%・0.8 Hz・深さ50% |
 | TAPE | 0–100%（0） | ワウ＆フラッターの深さ |
 | P-RATE | 0.1–8 Hz（1） | 次のパン位置を選ぶ速さ |
 | P-WAVE | SINE / SQUARE（SINE） | パンの滑らかな移動／切り替え |
 | COMP | 0–100%（0） | ステレオ連動の全帯域圧縮 |
 | P-MODE | DRUM / SAMPLE（DRUM） | 従来方式／サンプラー風。CLEANなし |
-| RING | OFF / ON（OFF） | ON時15%・2 Hz |
-| VINYL | 0–100%（0） | サーフェスノイズと疎なクラックル |
+| VINYL | 0–100%（0） | 4拍あたり2回の軽いクラックル（連続ノイズなし） |
 
-P-SCOPEはHIGH固定です。PITCH=0またはP-MIX=0ならピッチ段は休止します。MASTERは20項目、DELAYは19項目。DELAYにはPAN・CHORUSはなく、ECHO・NOTE・FEEDBACKを残し、TAPEは末尾に追加しています。
+P-SCOPEはHIGH固定です。PITCH=0またはP-MIX=0ならピッチ段は休止します。MASTERは18項目、DELAYは19項目。DELAYにはPAN・CHORUSはなく、ECHO・NOTE・FEEDBACKを残し、TAPEは末尾に追加しています。
 
 ### Cream Space / Wide Space
 
@@ -81,11 +79,11 @@ REVERBスロットでCream Spaceを選び、初期設定のWide Spaceサウン�
 
 | ユニット | 音声バッファ | DSPオブジェクト（MSVC x64） |
 |---|---:|---:|
-| Cream Grit M | 37,888 bytes（37 KiB） | 38,504 bytes |
-| Cream Grit DELAY | 129,796 bytes | 130,356 bytes |
+| Cream Grit M | 34,816 bytes（34 KiB） | 35,340 bytes |
+| Cream Grit DELAY | 130,820 bytes | 131,364 bytes |
 | Cream Space | 117,316 bytes | 117,616 bytes |
 
-TAPEの追加音声バッファは1,024 bytes。VINYL生成器の状態は60 bytesです。オーディオ処理中の動的メモリ確保はありません。MASTER単体は軽くなりましたが、複数ユニットを併用した本体全体のCPU／RAM余裕は未確認です。
+TAPEの追加音声バッファは2,048 bytes。VINYL生成器の状態は44 bytesです。オーディオ処理中の動的メモリ確保はありません。MASTER単体は軽くなりましたが、複数ユニットを併用した本体全体のCPU／RAM余裕は未確認です。
 
 ホスト上のDSP・API・プリセット・4入力MASTER・レベル／ピッチ／テンポ・OFF時バイパス・最大設定・再現性・ブロック長テスト、3種のARMビルドを確認。ARMエミュレーターではNEON演算・Wide Space比較・TAPEの音程変化テストが通過しました。生成コードでNEONの4レーン演算を確認しています。エミュレーターでの成功は実機の動作保証や速度測定ではありません。
 
@@ -95,20 +93,20 @@ The MASTER texture processor and the REVERB unit preserving Wide Space are now s
 
 | File | Hardware slot / destination | Role |
 |---|---|---|
-| cream_grit_master.drmlgunit | MASTER / `Units/MasterFXs/` | Lo-fi, pitch, COMP, RING, VINYL, TAPE, panning and chorus |
+| cream_grit_master.drmlgunit | MASTER / `Units/MasterFXs/` | Lo-fi, pitch, COMP, VINYL, TAPE and panning |
 | cream_grit.drmlgunit | DELAY / `Units/DelayFXs/` | Lo-fi with the existing tempo echo; also VINYL and TAPE |
 | cream_space.drmlgunit | REVERB / `Units/ReverbFXs/` | Wide Space chorus, mono echo and stereo reverb |
 
 ### Changes
 
-- **VINYL:** one four-beat bar is a virtual revolution, with at most two opportunities, each firing at 75% probability: about 1.5 events per revolution on average. Bounded random timing keeps adjacent opportunities at least approximately 1.5 beats apart. The surface-noise bed remains continuous.
+- **VINYL:** two light clicks per virtual four-beat revolution, with slight random timing variation and at least approximately 1.5 beats between events. There is no continuous surface-noise bed.
 - **Master tempo:** a revolution lasts two seconds at 120 BPM. Tempo changes preserve internal cycle phase. The FX API supplies BPM, not bar position or transport location, so this follows tempo rate without phase-locking to sequencer bar heads.
-- **RING:** ON selects 15% and 2 Hz, a half-second period. Slower mean-level tracking preserves its subtle movement.
-- **TAPE:** 0–100%, initially OFF. A 0.4 Hz wow and 7 Hz flutter move playback position and pitch. At 100, the test measures about 6.2 cents RMS and 12 cents peak pitch deviation; at 50, about 3.1 cents RMS. This is not just amplitude tremolo.
+- **RING:** Removed from MASTER. DELAY retains 15% / 2 Hz, a half-second period.
+- **TAPE:** 0–100%, initially OFF. A 0.4 Hz wow and 7 Hz flutter move playback position and pitch. At 100, the test measures about 24.8 cents RMS and 48.5 cents peak pitch deviation; at 50, about 12.4 cents RMS. This is not just amplitude tremolo.
 - **Spatial split:** MASTER no longer contains echo or reverb; Cream Space preserves those returns. MASTER's Wide Space preset becomes Worn Tape. The original Wide Space mix is retained in Cream Space.
 - **NEON:** four-lane parameter smoothing and the four-line FDN feedback mix use NEON, with a scalar fallback on desktop platforms.
 
-VINYL and TAPE are independent. VINYL runs on silence, and LEVEL controls noise together with audio. TAPE moves the audio time axis and generates no noise from silence. Its active center delay is about 2 ms; OFF is a fully transparent bypass with no delay. ON/OFF uses a short crossfade. TAPE wow/flutter and RING use fixed frequencies; only VINYL follows master BPM.
+VINYL and TAPE are independent. VINYL runs on silence, and LEVEL controls noise together with audio. TAPE moves the audio time axis and generates no noise from silence. Its active center delay is about 5 ms; OFF is a fully transparent bypass with no delay. ON/OFF uses a short crossfade. TAPE wow/flutter and RING use fixed frequencies; only VINYL follows master BPM.
 
 ### Cream Grit M controls
 
@@ -126,16 +124,14 @@ VINYL and TAPE are independent. VINYL runs on silence, and LEVEL controls noise 
 | PITCH | −36–+24 semitones (0) | Independent pitch shift |
 | P-MIX | 0–100% (100) | Replacement amount with shifted sound |
 | PAN | 0–100% (0) | Random-pan width |
-| CHORUS | OFF / ON (OFF) | ON: 30%, 0.8 Hz, 50% depth |
 | TAPE | 0–100% (0) | Wow/flutter depth |
 | P-RATE | 0.1–8 Hz (1) | Rate of choosing a new pan destination |
 | P-WAVE | SINE / SQUARE (SINE) | Smooth movement / position switching |
 | COMP | 0–100% (0) | Stereo-linked full-band compression |
 | P-MODE | DRUM / SAMPLE (DRUM) | Original / sampler-like; no CLEAN |
-| RING | OFF / ON (OFF) | ON: 15%, 2 Hz |
-| VINYL | 0–100% (0) | Surface noise and sparse crackles |
+| VINYL | 0–100% (0) | Two light clicks per four beats; no continuous hiss |
 
-P-SCOPE is fixed to HIGH. PITCH=0 or P-MIX=0 suspends pitch processing. MASTER exposes 20 controls; DELAY exposes 19. DELAY has no PAN or CHORUS, retains ECHO / NOTE / FEEDBACK, and appends TAPE at the end.
+P-SCOPE is fixed to HIGH. PITCH=0 or P-MIX=0 suspends pitch processing. MASTER exposes 18 controls; DELAY exposes 19. DELAY has no PAN or CHORUS, retains ECHO / NOTE / FEEDBACK, and appends TAPE at the end.
 
 ### Cream Space / Wide Space
 
@@ -166,11 +162,11 @@ The original Wide Space spatial algorithms and mix are preserved: the same-input
 
 | Unit | Audio buffers | DSP object (MSVC x64) |
 |---|---:|---:|
-| Cream Grit M | 37,888 bytes (37 KiB) | 38,504 bytes |
-| Cream Grit DELAY | 129,796 bytes | 130,356 bytes |
+| Cream Grit M | 34,816 bytes (34 KiB) | 35,340 bytes |
+| Cream Grit DELAY | 130,820 bytes | 131,364 bytes |
 | Cream Space | 117,316 bytes | 117,616 bytes |
 
-TAPE adds a 1,024-byte audio buffer; VINYL holds 60 bytes of state. Audio processing performs no dynamic allocation. MASTER alone is smaller, but combined hardware CPU/RAM headroom across multiple units is unverified.
+TAPE adds a 2,048-byte audio buffer; VINYL holds 44 bytes of state. Audio processing performs no dynamic allocation. MASTER alone is smaller, but combined hardware CPU/RAM headroom across multiple units is unverified.
 
 Validation covers host DSP/API/presets, four-input MASTER, levels/pitch/tempo, OFF bypass, extreme settings, repeatable reset, callback-size independence and all three ARM builds. ARM emulation passes NEON arithmetic, Wide Space comparison and TAPE pitch-motion tests. Generated code contains four-lane NEON instructions. Emulation is not hardware verification or a speed benchmark.
 
@@ -179,3 +175,13 @@ Validation covers host DSP/API/presets, four-input MASTER, levels/pitch/tempo, O
 日本語：drumlogueファームウェアとの互換性のため、全3ユニットでプリセット数を0にし、PRESETページの表示を無効にしました。起動時の初期値と音作り用のパラメーターは維持しています。MASTERの未使用Reverbパラメーターと関連宣言を削除し、Reverb実装をCream Space専用に分離しました。MASTERの20個の表示パラメーターの順序は0.9.0と同じです。
 
 English: All three units now advertise zero presets to disable the PRESET page for drumlogue firmware compatibility. Startup defaults and sound controls are retained. Unused MASTER reverb parameters and declarations are removed; the reverb implementation now belongs exclusively to Cream Space. MASTER retains the same 20 visible parameter positions as 0.9.0.
+
+## 0.9.2
+
+日本語：MASTERからCHORUS・RINGの表示、処理、専用状態・コーラス音声バッファを削除しました。MASTERは18項目で、CHORUS以降の位置が変わります。旧FX設定を控えて導入後に再設定してください。DELAY版のRINGとCream Spaceのコーラスは維持します。MASTER・DELAY共通のVINYLは連続した「サー」というノイズを廃止し、4拍あたり2回の軽いクラックルだけに変更。タイミングに小さな揺れを残します。BPM追従であり、小節頭への同期ではありません。VINYL量は0でOFF、上げるとクリック音量が増えます。
+
+English: MASTER removes the CHORUS and RING controls, processing, dedicated state and chorus audio buffer. It now has 18 controls; positions after CHORUS have shifted. Record existing FX settings and configure again after installation. DELAY retains RING, and Cream Space retains chorus. VINYL in both MASTER and DELAY now contains only two light clicks per four beats, with slight timing variation and no continuous hiss. Rate follows BPM without locking to bar starts. VINYL amount controls click level; zero is OFF.
+
+TAPE（MASTER・DELAY）：揺れ幅を従来の4倍に拡張しました。新しい10%は従来の40%相当。100%の測定値は約24.8セントRMS・最大約48.5セントで、よれたテープのような強い音程変動になります。0は遅延なしのバイパスです。
+
+TAPE (MASTER and DELAY): pitch-wander depth is now four times the previous range. New 10% matches old 40%. At 100%, measured motion is about 24.8 cents RMS / 48.5 cents peak for a strongly worn-tape sound. Zero remains a delay-free bypass.

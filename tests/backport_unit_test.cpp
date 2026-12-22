@@ -15,18 +15,24 @@ int main(){
  bool ok=true;
  for(uint8_t i=0;i<cream::kUiCount;++i){
    int k=cream::kUiMap[i];
-   bool toggle=k==cream::kRing;
-#ifdef CREAM_GRIT_MASTER
-   toggle|=k==16;
+   bool toggle=false;
+#ifndef CREAM_GRIT_MASTER
+   toggle=k==cream::kRing;
 #endif
    u->setParameter(i,9999);ok &= u->getParameterValue(i)==(toggle?1:cream::kMax[k]);
    u->setParameter(i,-9999);ok &= u->getParameterValue(i)==(toggle?0:cream::kMin[k]);
  }
  check(ok,"all UI controls map and clamp correctly");
  uint8_t mode=255,ring=255;
- for(uint8_t i=0;i<cream::kUiCount;++i){if(cream::kUiMap[i]==cream::kPMode)mode=i;if(cream::kUiMap[i]==cream::kRing)ring=i;}
+ for(uint8_t i=0;i<cream::kUiCount;++i){if(cream::kUiMap[i]==cream::kPMode)mode=i;
+#ifndef CREAM_GRIT_MASTER
+ if(cream::kUiMap[i]==cream::kRing)ring=i;
+#endif
+}
  check(!std::strcmp(u->getParameterStrValue(mode,0),"DRUM")&&!std::strcmp(u->getParameterStrValue(mode,1),"SAMPLE")&&u->getParameterStrValue(mode,2)==nullptr,"two pitch modes, no CLEAN");
+#ifndef CREAM_GRIT_MASTER
  check(!std::strcmp(u->getParameterStrValue(ring,0),"OFF")&&!std::strcmp(u->getParameterStrValue(ring,1),"ON"),"RING toggle labels");
+#endif
  std::vector<float> in(48000*2),a(in.size()),b(in.size());
  for(int i=0;i<48000;++i)in[2*i]=in[2*i+1]=.2f*std::sin(i*.037f);
  auto ref=std::unique_ptr<cream::DSP>(new cream::DSP);
@@ -38,12 +44,16 @@ int main(){
  for(uint8_t preset=0;preset<presets;++preset)for(int on:{0,1}){
    u->LoadPreset(preset);u->setParameter(ring,on);u->setParameter(mode,1);u->Reset();
    int p[cream::kCount];std::copy(cream::kDefault,cream::kDefault+cream::kCount,p);
-   for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];p[k]=k==cream::kRing?(on?cream::kRingOnAmount:0):u->getParameterValue(i);}
-   p[cream::kRingHz]=on?cream::kRingOnHz:0;
-   p[14]=0;
-#ifdef CREAM_GRIT_MASTER
-   p[16]=p[16]>0?30:0;p[17]=8;p[18]=50;
+   for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];p[k]=u->getParameterValue(i);
+#ifndef CREAM_GRIT_MASTER
+ if(k==cream::kRing)p[k]=on?cream::kRingOnAmount:0;
 #endif
+}
+#ifndef CREAM_GRIT_MASTER
+   p[cream::kRingHz]=on?cream::kRingOnHz:0;
+#endif
+   p[14]=0;
+
    ref->set(p);ref->reset();ref->process(in.data(),a.data(),48000);u->Process(in.data(),b.data(),48000);
    check(a==b,"preset, fixed parameters and RING toggle match DSP");
  }

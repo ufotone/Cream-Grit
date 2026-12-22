@@ -56,8 +56,8 @@ int main() {
     quad[4*n]=stereo[2*n];quad[4*n+1]=stereo[2*n+1];
     quad[4*n+2]=.9f;quad[4*n+3]=-.7f;
   }
-  int p[cream::kCount]={80,-13,40,50,350,12,35,0,10,35,7,25,-12,100,0,60,30,8,50,12,0};
-  for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];unit_set_param_value(i,k==16?(p[k]>0?1:0):p[k]);}
+  int p[cream::kCount]={80,-13,40,50,350,12,35,0,10,35,7,25,-12,100,0,60,12,0};
+  for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];unit_set_param_value(i,p[k]);}
   unit_set_tempo((93u<<16)+16384u);unit_reset();
   cream::DSP reference;reference.set(p);reference.setTempo(93.25f);reference.reset();
   for(int n=0;n<count;n+=64) {
@@ -72,11 +72,11 @@ int main() {
   check(actual==expected,"sidechain changes and callback sizes do not change main output");
   desc.input_channels=2;
   check(unit_init(&desc)==k_unit_err_none,"two-channel runtime compatibility");
-  for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];unit_set_param_value(i,k==16?(p[k]>0?1:0):p[k]);}
+  for(uint8_t i=0;i<cream::kUiCount;++i){int k=cream::kUiMap[i];unit_set_param_value(i,p[k]);}
   unit_reset();
   for(int n=0;n<count;n+=64)unit_render(stereo.data()+2*n,actual.data()+2*n,std::min(64,count-n));
   check(actual==expected,"stereo compatibility path matches master output");
-  check(cream::DSP::kAudioBytes==37888&&sizeof(cream::DSP)<49152,"MASTER audio buffers are 37KiB and full DSP stays below 48KiB");
+  check(cream::DSP::kAudioBytes==34816&&sizeof(cream::DSP)<49152,"MASTER audio buffers are 34KiB and full DSP stays below 48KiB");
   unit_teardown();
   return failures?1:0;
 }

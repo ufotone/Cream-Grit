@@ -10,52 +10,71 @@
 #include "tape_wow.h"
 #include "cream_simd.h"
 #ifdef CREAM_GRIT_MASTER
-#include "chorus.h"
 #include "../cream-grit-master/random_pan.h"
 #endif
 namespace cream {
 constexpr float kFs = 48000.f;
 #ifdef CREAM_GRIT_MASTER
-constexpr int kBaseCount = 21;
+constexpr int kBaseCount = 18;
 #else
 constexpr int kBaseCount = 15;
 #endif
 
 #ifdef CREAM_GRIT_MASTER
-constexpr int kPanRate=19,kPanWave=20;
+constexpr int kPanRate=16,kPanWave=17;
 #endif
 
-constexpr int kCount=kBaseCount+6;
-constexpr int kComp=kBaseCount, kPMode=kBaseCount+1, kRing=kBaseCount+2, kRingHz=kBaseCount+3, kVinyl=kBaseCount+4, kTape=kBaseCount+5;
+constexpr int kComp=kBaseCount, kPMode=kBaseCount+1;
+#ifdef CREAM_GRIT_MASTER
+constexpr int kVinyl=kBaseCount+2,kTape=kBaseCount+3,kCount=kBaseCount+4;
+#else
+constexpr int kRing=kBaseCount+2,kRingHz=kBaseCount+3,kVinyl=kBaseCount+4,kTape=kBaseCount+5,kCount=kBaseCount+6;
+#endif
 
 static const int kMin[kCount] = {0,-24,0,0,150,6,0,-24,0,0,0,0,-36,0,0
 #ifdef CREAM_GRIT_MASTER
-,0,0,1,0,1,0
+,0,1,0
 #endif
-,0,0,0,0,0,0
+,0,0
+#ifndef CREAM_GRIT_MASTER
+,0,0
+#endif
+,0,0
 };
 static const int kMax[kCount] = {100,0,100,100,1200,16,100,6,100,100,8,85,24,100,1
 #ifdef CREAM_GRIT_MASTER
-,100,100,30,100,80,1
+,100,80,1
 #endif
-,100,1,50,230,100,100
+,100,1
+#ifndef CREAM_GRIT_MASTER
+,50,230
+#endif
+,100,100
 };
 static const int kDefault[kCount] = {65,0,40,55,350,12,30,0,10,0,5,25,0,100,1
 #ifdef CREAM_GRIT_MASTER
-,0,0,8,40,10,0
+,0,10,0
 #endif
-,0,0,0,0,0,0
+,0,0
+#ifndef CREAM_GRIT_MASTER
+,0,0
+#endif
+,0,0
 };
 static const int kDown[kCount] = {80,-13,40,50,350,12,35,0,10,0,5,25,0,100,1
 #ifdef CREAM_GRIT_MASTER
-,0,0,8,40,10,0
+,0,10,0
 #endif
-,0,0,0,0,0,0
+,0,0
+#ifndef CREAM_GRIT_MASTER
+,0,0
+#endif
+,0,0
 };
 #ifdef CREAM_GRIT_MASTER
 
-static const int kWornTape[kCount]={45,-7,30,65,350,12,30,0,10,0,5,25,0,100,0,0,0,8,50,10,0,0,0,0,0,0,55};
-static const int kDrift[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,60,20,8,35,10,0,0,0,0,0,0,0};
+static const int kWornTape[kCount]={45,-7,30,65,350,12,30,0,10,0,5,25,0,100,0,0,10,0,0,0,0,55};
+static const int kDrift[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,60,10,0,0,0,0,0};
 #endif
 inline float pole(float hz) { return 1.f - std::exp(-6.28318530718f * hz / kFs); }
 inline float saturate(float x) {
@@ -80,11 +99,10 @@ struct Channel {
 class DSP {
  public:
   static constexpr uint32_t kAudioBytes=PitchShift::kBytes+TapeWow::kBytes
-#ifdef CREAM_GRIT_MASTER
-    +SimpleChorus::kBytes;
-#else
-    +SyncEcho::kBytes;
+#ifndef CREAM_GRIT_MASTER
+    +SyncEcho::kBytes
 #endif
+    ;
   DSP() { set(kDefault); reset(); }
   void set(const int* p) {
     int v[kCount];
@@ -107,14 +125,15 @@ class DSP {
     pitch_.setRatio(target_[12]);
     target_[kComp]=v[kComp]*.01f;
     target_[kPMode]=static_cast<float>(v[kPMode]);
+#ifndef CREAM_GRIT_MASTER
     target_[kRing]=v[kRingHz]>0?v[kRing]*.01f:0.f;  // RM-FREQ 0 = off
     target_[kRingHz]=static_cast<float>(v[kRingHz]);
+#endif
     target_[kVinyl]=v[kVinyl]*.01f;
     target_[kTape]=v[kTape]*.01f;
 
 #ifdef CREAM_GRIT_MASTER
     target_[15]=v[15]*.01f;
-    target_[16]=v[16]*.01f;target_[17]=v[17]*.1f;target_[18]=v[18]*.01f;
     target_[kPanRate]=v[kPanRate]*.1f;target_[kPanWave]=static_cast<float>(v[kPanWave]);
 #endif
   }
@@ -126,7 +145,10 @@ class DSP {
     phase_=0.f; envelope_=0.f;
     random_=0x2241200u;
     for(float &v:noiseFilter_) v=0.f;
-    compEnv_=0.f;compGain_=1.f;compCounter_=0;ringPhase_=0.f;ringPowIn_=ringPowOut_=0.f;ringGain_=1.f;
+    compEnv_=0.f;compGain_=1.f;compCounter_=0;
+#ifndef CREAM_GRIT_MASTER
+    ringPhase_=0.f;ringPowIn_=ringPowOut_=0.f;ringGain_=1.f;
+#endif
     for(int i=0;i<kCount;++i) smooth_[i]=target_[i];
 #ifndef CREAM_GRIT_MASTER
     echo_.setTiming(bpm_,target_[10]);echo_.reset();
@@ -134,7 +156,7 @@ class DSP {
     vinyl_.reset();tape_.reset();
     pitch_.reset();pitchActive_=target_[12]!=1.f&&target_[13]>0.f?1.f:0.f;
 #ifdef CREAM_GRIT_MASTER
-    chorus_.reset();pan_.reset();
+    pan_.reset();
 #endif
   }
   void process(const float* in, float* out, std::size_t frames, std::size_t inputStride=2) {
@@ -146,12 +168,12 @@ class DSP {
     const float noiseRelease=pole(1.f/(6.28318530718f*.080f));
     const float compAttack=pole(1.f/(6.28318530718f*.002f));
     const float compRelease=pole(1.f/(6.28318530718f*.090f));
+#ifndef CREAM_GRIT_MASTER
     // Slow carriers need slow loudness tracking: an 8 ms tracker would cancel
     // the intended gentle tremolo at 2 Hz. Keep the VST/original fast path.
     const float ringSeconds=target_[kRingHz]<=10.f?.5f:.008f;
     const float ringPow=pole(1.f/(6.28318530718f*ringSeconds));
     const float ringGlide=pole(1.f/(6.28318530718f*.002f));
-#ifndef CREAM_GRIT_MASTER
     echo_.setTiming(bpm_,target_[10]);
 #endif
     for(std::size_t n=0;n<frames;++n) {
@@ -216,6 +238,7 @@ class DSP {
         wet[c]+=air[c];
       }
       if(target_[kComp]>0.f||smooth_[kComp]>1.e-6f) compress(wet,smooth_[kComp],compAttack,compRelease);
+#ifndef CREAM_GRIT_MASTER
       if(target_[kRing]>0.f||smooth_[kRing]>1.e-6f) {
         // Ring-modulated copy added on top: wet *= 1 + m*carrier (m <= .5, never reaches silence).
         ringPhase_+=smooth_[kRingHz]/kFs;if(ringPhase_>=1.f)ringPhase_-=1.f;
@@ -232,6 +255,7 @@ class DSP {
         ringGain_+=ringGlide*(std::max(.25f,std::min(4.f,want))-ringGain_);
         for(int c=0;c<2;++c)wet[c]*=ringGain_;
       } else {ringPowIn_=ringPowOut_=0.f;ringGain_=1.f;}
+#endif
       if(target_[kVinyl]==0.f&&smooth_[kVinyl]<1.e-6f)smooth_[kVinyl]=0.f;
       float record[2];
       vinyl_.tick(record,smooth_[kVinyl],target_[kVinyl]>0.f||smooth_[kVinyl]>0.f);
@@ -239,11 +263,7 @@ class DSP {
       const bool enabled=target_[9]>0.f || smooth_[9]>1.e-6f;
 #endif
 #ifdef CREAM_GRIT_MASTER
-      float mod[2],panned[2];
-      const bool chorusOn=target_[16]>0.f||smooth_[16]>1.e-6f;
-      chorus_.tick(wet,mod,smooth_[17],smooth_[18],chorusOn);
-      for(int c=0;c<2;++c)wet[c]+=.35f*smooth_[16]*chorus_.readiness()*mod[c];
-
+      float panned[2];
       pan_.tick(wet,panned,smooth_[15],smooth_[kPanRate],target_[kPanWave]>.5f,target_[15]>0.f||smooth_[15]>1.e-6f);
       float transport[2],transportOut[2];
       for(int c=0;c<2;++c)transport[c]=panned[c];
@@ -281,9 +301,13 @@ class DSP {
       w[c]=y+amount*(saturate(y*drive)/drive*1.15f-y);
     }
   }
-  float compEnv_=0.f,ringPhase_=0.f,ringPowIn_=0.f,ringPowOut_=0.f,ringGain_=1.f;
+  float compEnv_=0.f;
+#ifndef CREAM_GRIT_MASTER
+  float ringPhase_=0.f,ringPowIn_=0.f,ringPowOut_=0.f,ringGain_=1.f;
+#endif
   unsigned compCounter_=0;
   float compGain_=1.f;
+#ifndef CREAM_GRIT_MASTER
   // Odd polynomial sine on [-pi/2,pi/2], max absolute error < 0.00016.
   static float ringSine(float phase) {
     float x=phase<.5f?phase:phase-1.f;
@@ -293,6 +317,7 @@ class DSP {
     const float z=x*x;
     return x*(1.f+z*(-1.f/6.f+z*(1.f/120.f-z/5040.f)));
   }
+#endif
   static float lp(float x,float &state,float a) {
     state+=a*(x-state);
     if(std::fabs(state)<1.e-20f) state=0.f;
@@ -308,7 +333,6 @@ class DSP {
   SyncEcho echo_;
 #endif
 #ifdef CREAM_GRIT_MASTER
-  SimpleChorus chorus_;
   RandomPan pan_;
 #endif
   PitchShift pitch_;

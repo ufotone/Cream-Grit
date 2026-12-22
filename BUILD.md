@@ -73,7 +73,7 @@ half-second gaps, at actual output level (not normalized). VINYL is independent
 of the VST build; see `VINYL.md` for the bilingual hardware guide.
 
 
-Slow RING validation (both builds can be tested by adding/removing `CREAM_GRIT_MASTER`):
+DELAY RING validation (with `CREAM_GRIT_MASTER`, the test checks MASTER omission instead):
 
 ```bat
 cl /nologo /std:c++14 /O2 /EHsc /fp:strict /DCREAM_GRIT_MASTER=1 /I SDK_COMMON tests\slow_ring_test.cpp /Fe:slow_ring_test.exe

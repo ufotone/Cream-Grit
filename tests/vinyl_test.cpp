@@ -31,7 +31,7 @@ int main(int argc,char** argv){
   check(render(0,tone)==tone,"VINYL zero preserves unity audio exactly");
   auto low=render(25,silence),mid=render(50,silence),high=render(100,silence);
   std::printf("VINYL RMS 25/50/100: %.2f / %.2f / %.2f dBFS\n",20*std::log10(rms(low)),20*std::log10(rms(mid)),20*std::log10(rms(high)));
-  check(rms(low)>1e-5&&rms(low)<rms(mid)&&rms(mid)<rms(high),"continuous surface noise is audible on silence and amount is monotonic");
+  check(rms(low)>1e-7&&rms(low)<rms(mid)&&rms(mid)<rms(high),"sparse clicks have nonzero energy and amount is monotonic");
   double mean=0,energyL=0,energyR=0,cross=0;float peak=0;bool finite=true;
   for(size_t n=0;n<high.size()/2;++n){float l=high[2*n],r=high[2*n+1];mean+=l;energyL+=l*l;energyR+=r*r;cross+=l*r;peak=std::max(peak,std::fabs(l));finite&=std::isfinite(l)&&std::isfinite(r);}
   mean/=frames;
@@ -54,7 +54,7 @@ int main(int argc,char** argv){
       }
     }
     const int count=static_cast<int>(events.size());
-    density&=count>=32&&count<=64&&*std::max_element(perTurn.begin(),perTurn.end())<=2;
+    density&=count==64&&*std::min_element(perTurn.begin(),perTurn.end())==2&&*std::max_element(perTurn.begin(),perTurn.end())<=2;
     if(referenceEvents.empty())referenceEvents=events;
     else {
       tempoScale&=events.size()==referenceEvents.size();
@@ -62,7 +62,7 @@ int main(int argc,char** argv){
     }
     std::printf("VINYL %.1f BPM: %d events in 32 turns (%.3f/turn), max %d/turn\n",bpm,count,count/32.,*std::max_element(perTurn.begin(),perTurn.end()));
   }
-  check(density,"four-beat revolution has at most two sparse events with no rapid clusters");
+  check(density,"each four-beat revolution has exactly two spaced light clicks");
   check(tempoScale,"event positions follow master BPM from 30 to 300 including fractional tempo");
   cream::VinylNoise changing;changing.reset();double musicalTurn=0.;std::vector<double> changedEvents;
   const float tempos[]={120.f,60.f,180.f,90.5f};
@@ -74,8 +74,11 @@ int main(int argc,char** argv){
   bool continuity=changedEvents.size()==referenceEvents.size();
   if(continuity)for(size_t i=0;i<changedEvents.size();++i)continuity&=std::fabs(changedEvents[i]-referenceEvents[i])<.003;
   check(continuity,"live tempo changes preserve revolution phase instead of restarting the cycle");
-  check(longPeak>.025f,"sparse dust impulses remain present above the surface bed");
-  check(energyR>0&&cross/std::sqrt(energyL*energyR)>.6&&high!=render(0,silence),"stereo surface remains mostly centered");
+  check(longPeak>.02f,"sparse dust impulses retain controlled peaks");
+  cream::VinylNoise isolated;isolated.reset();int sinceEvent=1000000;bool noBed=true;int silentFrames=0;
+  for(int n=0;n<48000*8;++n){float v[2];if(isolated.tick(v,1.f,true))sinceEvent=0;else ++sinceEvent;if(sinceEvent>2400){noBed&=v[0]==0.f&&v[1]==0.f;++silentFrames;}}
+  check(noBed&&silentFrames>48000,"VINYL has exact silence between click tails, no continuous hiss");
+  check(energyR>0&&cross/std::sqrt(energyL*energyR)>.6&&high!=render(0,silence),"stereo clicks remain mostly centered");
   check(high==render(100,silence,1)&&high==render(100,silence,37),"noise is independent of callback block size");
   check(high==render(100,silence),"reset reproduces noise deterministically");
   auto quiet=render(100,silence,64,-12);double ratio=rms(quiet)/rms(high);
