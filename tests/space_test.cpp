@@ -80,10 +80,10 @@ int main(){
   for(int n=0;n<48000*4;++n){float source[2]={.1f,.1f};pan->tick(source,moved,.9f,2.f,false,true);const float l=moved[0]*moved[0],r=moved[1]*moved[1];repeatable &= (r-l)/(l+r)==sinePan[n];}
   check(repeatable,"random pan resets deterministically");
   check(sizeof(cream::RandomPan)<=64,"random pan has no audio delay buffer");
-  check(cream::DSP::kAudioBytes==37888&&sizeof(cream::DSP)<49152,"MASTER uses 37KiB of audio buffers after moving spatial returns");
+  check(cream::DSP::kAudioBytes==34816&&sizeof(cream::DSP)<49152,"MASTER uses 34KiB of audio buffers after moving spatial returns");
   auto dsp=std::make_unique<cream::DSP>();int p[cream::kCount];
   for(int i=0;i<cream::kCount;++i)p[i]=cream::kDefault[i];
-  p[9]=100;p[11]=85;p[12]=-24;p[15]=100;p[16]=100;p[17]=30;p[18]=100;p[cream::kPanRate]=80;p[cream::kPanWave]=1;
+  p[9]=100;p[11]=85;p[12]=-24;p[15]=100;p[cream::kPanRate]=80;p[cream::kPanWave]=1;
   dsp->set(p);dsp->reset();bool finite=true,bounded=true;uint32_t random=42;float hot[128],result[128];
 #ifdef __arm__
   const int seconds=4;
@@ -96,7 +96,7 @@ int main(){
     dsp->process(hot,result,64);
     for(float v:result){finite &= std::isfinite(v);bounded &= std::fabs(v)<=1;}
   }
-  check(finite&&bounded,"MASTER pitch, random pan and chorus stay finite and bounded on hot input");
+  check(finite&&bounded,"MASTER pitch and random pan stay finite and bounded on hot input");
   const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
   std::printf("Stress render: %d audio seconds in %.1f ms on this runner; DSP object %zu bytes\n",seconds,ms,sizeof(cream::DSP));
   return failures?1:0;

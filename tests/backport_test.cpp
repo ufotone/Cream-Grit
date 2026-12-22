@@ -30,7 +30,7 @@ int main() {
   // Existing processing must remain bit-exact when the new features are off.
   defaults();p[12]=-7;p[9]=40;p[11]=65;
 #ifdef CREAM_GRIT_MASTER
-  p[15]=50;p[16]=35;p[9]=0; // Spatial returns now belong to Cream Space.
+  p[15]=50;p[9]=0; // Spatial returns now belong to Cream Space.
 #endif
   copyToLegacy(p,q,creamvst::kCount);d->set(p);d->reset();ref->set(q);ref->reset();
   for(int n=0;n<frames;n+=64){d->process(&in[2*n],&a[2*n],64);ref->process(&in[2*n],&b[2*n],64);}
@@ -42,7 +42,11 @@ int main() {
   d->process(in.data(),a.data(),frames);vst->process(in.data(),b.data(),frames);
   check(difference()<1e-6,"SAMPLE matches VST at 48 kHz");
   // Measure the control-rate compressor / polynomial carrier approximation.
-  defaults();p[cream::kComp]=100;p[cream::kRing]=50;p[cream::kRingHz]=230;
+  defaults();p[cream::kComp]=100;
+#ifndef CREAM_GRIT_MASTER
+  p[cream::kRing]=50;p[cream::kRingHz]=230;
+#endif
+
   copyToLegacy(p,q,creamvst::kCount);q[creamvst::kPMode]=2;
   d->set(p);d->reset();vst->set(q);vst->reset();
   d->process(in.data(),a.data(),frames);vst->process(in.data(),b.data(),frames);
@@ -50,10 +54,14 @@ int main() {
   // All combinations, including live mode changes, maximum spatial FX, reset and stride 4.
   bool finite=true,identical=true;double peak=0;
   for(int mode:{0,1}) for(int pitch:{-36,-12,0,7,24}) for(int clock:{-24,0}){
-    defaults();p[cream::kPMode]=mode;p[12]=pitch;p[1]=clock;p[cream::kComp]=100;p[cream::kRing]=50;p[cream::kRingHz]=230;
+    defaults();p[cream::kPMode]=mode;p[12]=pitch;p[1]=clock;p[cream::kComp]=100;
+#ifndef CREAM_GRIT_MASTER
+  p[cream::kRing]=50;p[cream::kRingHz]=230;
+#endif
+
     p[9]=100;p[11]=85;p[7]=6;
 #ifdef CREAM_GRIT_MASTER
-    p[15]=100;p[16]=100;p[cream::kPanRate]=80;
+    p[15]=100;p[cream::kPanRate]=80;
 #endif
     d->set(p);d->process(in.data(),a.data(),frames);
     for(float x:a){finite&=std::isfinite(x);peak=std::max(peak,double(std::fabs(x)));}

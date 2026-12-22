@@ -16,7 +16,7 @@ int main(){
   for(int n=0;n<frames;++n)in[2*n]=in[2*n+1]=static_cast<float>(.2*std::sin(6.28318530718*1000*n/48000.));
   check(render(in,0)==in,"TAPE OFF is exact and adds no delay");
   check(render(silence,100)==silence,"TAPE does not generate sound on silence");
-  auto full=render(in,100),half=render(in,50);
+  auto full=render(in,100),half=render(in,50),light=render(in,10);
   check(full!=in&&full==render(in,100,37),"TAPE changes sound and is callback-size independent");
   check(full==render(in,100),"TAPE resets reproducibly");
   auto pitch=[&](const Audio& a){std::vector<double> cents;double last=-1;
@@ -25,8 +25,13 @@ int main(){
   for(double x:c){power+=x*x;mean+=x;peak=std::max(peak,std::fabs(x));}for(double x:h)halfPower+=x*x;
   const double rms=std::sqrt(power/c.size()),halfRms=std::sqrt(halfPower/h.size());
   std::printf("TAPE pitch: rms %.3f cents, peak %.3f cents, mean %.3f cents; 50%% rms %.3f\n",rms,peak,mean/c.size(),halfRms);
-  check(rms>3&&rms<10&&peak<18&&std::fabs(mean/c.size())<1,"wow/flutter changes pitch gently, not merely amplitude");
+  check(rms>23&&rms<27&&peak>40&&peak<55&&std::fabs(mean/c.size())<1,"full-depth wow/flutter produces strong pitch wander, not merely amplitude");
   check(halfRms>rms*.40&&halfRms<rms*.60,"TAPE amount controls pitch-wander depth");
+  auto lightCents=pitch(light);double lightPower=0;for(double x:lightCents)lightPower+=x*x;
+  const double lightRms=std::sqrt(lightPower/lightCents.size());
+  std::printf("TAPE 10%% pitch RMS %.3f cents (previous 40%%: about 2.48 cents)\n",lightRms);
+  check(lightRms>2.35&&lightRms<2.65&&lightRms/rms>.09&&lightRms/rms<.11,"new 10% matches previous 40% pitch-depth calibration");
+  check(cream::TapeWow::kBytes==2048,"TAPE has 2KiB for full-depth delay excursion");
   bool stereo=true,finite=true;double energy=0,source=0;
   for(size_t n=0;n<full.size()/2;++n){stereo&=full[2*n]==full[2*n+1];finite&=std::isfinite(full[2*n]);if(n>48000){energy+=double(full[2*n])*full[2*n];source+=double(in[2*n])*in[2*n];}}
   check(stereo&&finite&&std::fabs(std::sqrt(energy/source)-1)<.015,"transport preserves mono image and mean signal level");

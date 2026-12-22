@@ -8,6 +8,10 @@
 int main(){
   int failures=0;
   auto check=[&](bool ok,const char* name){std::printf("%s %s\n",ok?"PASS":"FAIL",name);failures+=!ok;};
+#ifdef CREAM_GRIT_MASTER
+  check(cream::kUiCount==18&&cream::DSP::kAudioBytes==34816,"MASTER has 18 controls and no chorus delay buffer");
+  return failures?1:0;
+#else
   static_assert(cream::kRingOnAmount==15&&cream::kRingOnHz==2,"slow subtle hardware preset");
   constexpr int frames=48000*10,window=480;
   std::vector<float> in(frames*2),out(in.size());
@@ -37,4 +41,5 @@ int main(){
   p[cream::kRing]=p[cream::kRingHz]=0;d->set(p);d->reset();d->process(in.data(),out.data(),frames);
   check(in==out,"RING OFF preserves audio exactly");
   return failures?1:0;
+#endif
 }

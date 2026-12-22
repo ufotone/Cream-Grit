@@ -14,7 +14,11 @@ int main(){
  bool defaults=true;for(uint8_t i=0;i<unit_header.num_params;++i)defaults&=unit_get_param_value(i)==unit_header.params[i].init;check(defaults,"all UI defaults match firmware header");
  unit_set_param_value(index("PITCH"),-100);unit_set_param_value(index("P-MIX"),200);check(unit_get_param_value(index("PITCH"))==-36&&unit_get_param_value(index("P-MIX"))==100,"pitch and mix ranges clamp");
  check(!std::strcmp(unit_get_param_str_value(index("P-MODE"),0),"DRUM")&&!std::strcmp(unit_get_param_str_value(index("P-MODE"),1),"SAMPLE"),"pitch labels valid");
+#ifndef CREAM_GRIT_MASTER
  check(!std::strcmp(unit_get_param_str_value(index("RING"),0),"OFF")&&!std::strcmp(unit_get_param_str_value(index("RING"),1),"ON"),"RING toggle labels valid");
+#else
+ check(index("CHORUS")==255&&index("RING")==255&&unit_header.num_params==18,"MASTER omits CHORUS and RING controls");
+#endif
  unit_load_preset(1);check(unit_get_param_value(index("CLOCK"))==-13&&unit_get_preset_index()==1,"Down Dirt loads expected settings");unit_load_preset(99);check(unit_get_preset_index()==1,"invalid preset ignored");
 #ifdef CREAM_GRIT_MASTER
  check(index("ECHO")==255&&index("REVERB")==255&&index("R-DECAY")==255,"MASTER spatial controls moved to separate REVERB unit");

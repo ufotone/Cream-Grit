@@ -98,7 +98,7 @@ void tests() {
 #ifdef CREAM_GRIT_MASTER
  check(sizeof(cream::DSP)<163840,"mono-echo MASTER DSP stays below 160KiB");
 #else
- check(cream::SyncEcho::kBytes==96004 && cream::PitchShift::kBytes==32768 && sizeof(cream::DSP)<131072,"delay+pitch rings consume 128772 bytes; total DSP below 128KiB");
+ check(cream::SyncEcho::kBytes==96004 && cream::PitchShift::kBytes==32768 && sizeof(cream::DSP)<132096,"delay+pitch rings consume 128772 bytes; total DSP below 129KiB including the expanded 2KiB TAPE buffer");
 #endif
  p={65,-13,40,55,350,12,30,0,10,35,5,40};x=sine(5678);
  check(difference(render(x,p,1),render(x,p,257))<1.e-7,"tempo delay is independent of callback block size");
