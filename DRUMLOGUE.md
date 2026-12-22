@@ -1,8 +1,8 @@
-# Cream Grit + Cream Space — v0.9.0 preview
+# Cream Grit + Cream Space — v0.9.1 preview
 
 ![Cream Grit](docs/assets/cream-grit-banner.png)
 
-[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.0-preview.1) · [English](#english)
+[Release・ダウンロード](https://github.com/ufotone/Cream-Grit/releases/tag/v0.9.1-preview.1) · [English](#english)
 
 ## 日本語
 
@@ -54,7 +54,7 @@ P-SCOPEはHIGH固定です。PITCH=0またはP-MIX=0ならピッチ段は休止�
 
 ### Cream Space / Wide Space
 
-REVERBスロットでCream Spaceを選び、Wide Spaceプリセットを使用します。内蔵パートのREVERB SENDと本体のRETURN量で掛かり具合を調整してください。**ウェット専用**なので原音を追加しません。
+REVERBスロットでCream Spaceを選び、初期設定のWide Spaceサウンドを使用します。内蔵パートのREVERB SENDと本体のRETURN量で掛かり具合を調整してください。**ウェット専用**なので原音を追加しません。
 
 | 名前 | 範囲（Wide Space初期値） |
 |---|---|
@@ -75,13 +75,13 @@ REVERBスロットでCream Spaceを選び、Wide Spaceプリセットを使用�
 
 ### 導入時の注意
 
-**MASTERのパラメーター位置を変更しています。旧プログラムのFX設定を控え、導入後は内蔵プリセットを読み直して再設定してください。** MASTERの表示名とunit IDは同じで既存版を置き換えます。Cream Spaceは別IDのREVERBユニットです。DELAYは従来のつまみ位置を維持してTAPEだけを末尾に追加しています。firmware 1.00以上、48 kHz、SDK API 2.0を前提とします。
+**MASTERのパラメーター位置を変更しています。旧プログラムのFX設定を控え、導入後は各パラメーターを再設定してください。** MASTERの表示名とunit IDは同じで既存版を置き換えます。Cream Spaceは別IDのREVERBユニットです。DELAYは従来のつまみ位置を維持してTAPEだけを末尾に追加しています。firmware 1.00以上、48 kHz、SDK API 2.0を前提とします。
 
 ### メモリ・検証
 
 | ユニット | 音声バッファ | DSPオブジェクト（MSVC x64） |
 |---|---:|---:|
-| Cream Grit M | 37,888 bytes（37 KiB） | 38,528 bytes |
+| Cream Grit M | 37,888 bytes（37 KiB） | 38,504 bytes |
 | Cream Grit DELAY | 129,796 bytes | 130,356 bytes |
 | Cream Space | 117,316 bytes | 117,616 bytes |
 
@@ -160,16 +160,22 @@ The original Wide Space spatial algorithms and mix are preserved: the same-input
 
 ### Installation cautions
 
-**MASTER parameter positions have changed. Record old FX settings, reload a built-in preset after installation, and configure again.** MASTER keeps its existing name and unit ID and replaces the previous edition. Cream Space is a separate REVERB unit with its own ID. DELAY keeps previous control positions and only appends TAPE. Requires firmware 1.00+, 48 kHz and SDK API 2.0.
+**MASTER parameter positions have changed. Record old FX settings, configure the parameters again after installation.** MASTER keeps its existing name and unit ID and replaces the previous edition. Cream Space is a separate REVERB unit with its own ID. DELAY keeps previous control positions and only appends TAPE. Requires firmware 1.00+, 48 kHz and SDK API 2.0.
 
 ### Memory and validation
 
 | Unit | Audio buffers | DSP object (MSVC x64) |
 |---|---:|---:|
-| Cream Grit M | 37,888 bytes (37 KiB) | 38,528 bytes |
+| Cream Grit M | 37,888 bytes (37 KiB) | 38,504 bytes |
 | Cream Grit DELAY | 129,796 bytes | 130,356 bytes |
 | Cream Space | 117,316 bytes | 117,616 bytes |
 
 TAPE adds a 1,024-byte audio buffer; VINYL holds 60 bytes of state. Audio processing performs no dynamic allocation. MASTER alone is smaller, but combined hardware CPU/RAM headroom across multiple units is unverified.
 
 Validation covers host DSP/API/presets, four-input MASTER, levels/pitch/tempo, OFF bypass, extreme settings, repeatable reset, callback-size independence and all three ARM builds. ARM emulation passes NEON arithmetic, Wide Space comparison and TAPE pitch-motion tests. Generated code contains four-lane NEON instructions. Emulation is not hardware verification or a speed benchmark.
+
+## 0.9.1 / Cream Space 0.1.1
+
+日本語：drumlogueファームウェアとの互換性のため、全3ユニットでプリセット数を0にし、PRESETページの表示を無効にしました。起動時の初期値と音作り用のパラメーターは維持しています。MASTERの未使用Reverbパラメーターと関連宣言を削除し、Reverb実装をCream Space専用に分離しました。MASTERの20個の表示パラメーターの順序は0.9.0と同じです。
+
+English: All three units now advertise zero presets to disable the PRESET page for drumlogue firmware compatibility. Startup defaults and sound controls are retained. Unused MASTER reverb parameters and declarations are removed; the reverb implementation now belongs exclusively to Cream Space. MASTER retains the same 20 visible parameter positions as 0.9.0.

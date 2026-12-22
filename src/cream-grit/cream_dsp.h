@@ -10,48 +10,52 @@
 #include "tape_wow.h"
 #include "cream_simd.h"
 #ifdef CREAM_GRIT_MASTER
-#include "../cream-grit-master/master_space.h"
+#include "chorus.h"
 #include "../cream-grit-master/random_pan.h"
 #endif
 namespace cream {
 constexpr float kFs = 48000.f;
 #ifdef CREAM_GRIT_MASTER
-constexpr int kOrigCount = 24;
+constexpr int kBaseCount = 21;
 #else
-constexpr int kOrigCount = 15;
+constexpr int kBaseCount = 15;
 #endif
 
-constexpr int kCount=kOrigCount+6;
-constexpr int kComp=kOrigCount, kPMode=kOrigCount+1, kRing=kOrigCount+2, kRingHz=kOrigCount+3, kVinyl=kOrigCount+4, kTape=kOrigCount+5;
+#ifdef CREAM_GRIT_MASTER
+constexpr int kPanRate=19,kPanWave=20;
+#endif
+
+constexpr int kCount=kBaseCount+6;
+constexpr int kComp=kBaseCount, kPMode=kBaseCount+1, kRing=kBaseCount+2, kRingHz=kBaseCount+3, kVinyl=kBaseCount+4, kTape=kBaseCount+5;
 
 static const int kMin[kCount] = {0,-24,0,0,150,6,0,-24,0,0,0,0,-36,0,0
 #ifdef CREAM_GRIT_MASTER
-,0,0,1,0,0,3,0,1,0
+,0,0,1,0,1,0
 #endif
 ,0,0,0,0,0,0
 };
 static const int kMax[kCount] = {100,0,100,100,1200,16,100,6,100,100,8,85,24,100,1
 #ifdef CREAM_GRIT_MASTER
-,100,100,30,100,100,80,100,80,1
+,100,100,30,100,80,1
 #endif
 ,100,1,50,230,100,100
 };
 static const int kDefault[kCount] = {65,0,40,55,350,12,30,0,10,0,5,25,0,100,1
 #ifdef CREAM_GRIT_MASTER
-,0,0,8,40,0,18,60,10,0
+,0,0,8,40,10,0
 #endif
 ,0,0,0,0,0,0
 };
 static const int kDown[kCount] = {80,-13,40,50,350,12,35,0,10,0,5,25,0,100,1
 #ifdef CREAM_GRIT_MASTER
-,0,0,8,40,0,18,60,10,0
+,0,0,8,40,10,0
 #endif
 ,0,0,0,0,0,0
 };
 #ifdef CREAM_GRIT_MASTER
-static const int kWide[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,0,20,8,35,18,18,60,10,0,0,0,0,0,0,0};
-static const int kWornTape[kCount]={45,-7,30,65,350,12,30,0,10,0,5,25,0,100,0,0,0,8,50,0,18,60,10,0,0,0,0,0,0,55};
-static const int kDrift[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,60,20,8,35,18,18,60,10,0,0,0,0,0,0,0};
+
+static const int kWornTape[kCount]={45,-7,30,65,350,12,30,0,10,0,5,25,0,100,0,0,0,8,50,10,0,0,0,0,0,0,55};
+static const int kDrift[kCount]={45,-7,30,65,350,12,30,0,10,25,5,30,0,100,1,60,20,8,35,10,0,0,0,0,0,0,0};
 #endif
 inline float pole(float hz) { return 1.f - std::exp(-6.28318530718f * hz / kFs); }
 inline float saturate(float x) {
@@ -111,9 +115,7 @@ class DSP {
 #ifdef CREAM_GRIT_MASTER
     target_[15]=v[15]*.01f;
     target_[16]=v[16]*.01f;target_[17]=v[17]*.1f;target_[18]=v[18]*.01f;
-    target_[19]=v[19]*.01f;target_[20]=v[20]*.1f;target_[21]=v[21]*.01f;
-    // MASTER spatial returns live in the separate Cream Space unit.
-    target_[22]=v[22]*.1f;target_[23]=static_cast<float>(v[23]);
+    target_[kPanRate]=v[kPanRate]*.1f;target_[kPanWave]=static_cast<float>(v[kPanWave]);
 #endif
   }
   void setTempo(float bpm) {
@@ -242,7 +244,7 @@ class DSP {
       chorus_.tick(wet,mod,smooth_[17],smooth_[18],chorusOn);
       for(int c=0;c<2;++c)wet[c]+=.35f*smooth_[16]*chorus_.readiness()*mod[c];
 
-      pan_.tick(wet,panned,smooth_[15],smooth_[22],target_[23]>.5f,target_[15]>0.f||smooth_[15]>1.e-6f);
+      pan_.tick(wet,panned,smooth_[15],smooth_[kPanRate],target_[kPanWave]>.5f,target_[15]>0.f||smooth_[15]>1.e-6f);
       float transport[2],transportOut[2];
       for(int c=0;c<2;++c)transport[c]=panned[c];
 #else

@@ -5,9 +5,9 @@ const __unit_header unit_header_t unit_header = {
     .api = UNIT_API_VERSION,
     .dev_id = 0x55344752U,
     .unit_id = 0x43524731U,
-    .version = 0x00000900U,
+    .version = 0x00000901U,
     .name = "Cream Grit",
-    .num_presets = 2,
+    .num_presets = 0, // Disable drumlogue PRESET page (firmware incompatibility).
     .num_params = 19,
     .params = {
         {0, 100, 0, 65, k_unit_param_type_percent, 0, 0, 0, {"GRIT"}},
